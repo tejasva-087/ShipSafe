@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { authClient } from "@/app/_lib/authClient";
@@ -47,6 +47,27 @@ export default function SignUpPage() {
   const [errors, setErrors] = useState({});
   const [submitError, setSubmitError] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const [isCheckingSession, setIsCheckingSession] = useState(true);
+
+  useEffect(() => {
+    const checkSession = async () => {
+      try {
+        const { data: session } = await authClient.getSession();
+
+        if (session) {
+          router.replace("/dashboard");
+          router.refresh();
+          return;
+        }
+      } catch (error) {
+        console.error("Session check failed:", error);
+      } finally {
+        setIsCheckingSession(false);
+      }
+    };
+
+    checkSession();
+  }, [router]);
 
   const validate = () => {
     const nextErrors = {};
@@ -133,6 +154,14 @@ export default function SignUpPage() {
       setErrors((prev) => ({ ...prev, [field]: "" }));
     }
   };
+
+  if (isCheckingSession) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-surface">
+        <Loader2 className="h-6 w-6 animate-spin text-primary" />
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-surface text-text antialiased selection:bg-brand-500/20 selection:text-brand-600 lg:grid lg:grid-cols-12">

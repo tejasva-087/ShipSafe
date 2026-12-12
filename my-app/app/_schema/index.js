@@ -1,4 +1,13 @@
-import { pgTable, text, timestamp, boolean } from "drizzle-orm/pg-core";
+import {
+  pgTable,
+  text,
+  integer,
+  real,
+  boolean,
+  timestamp,
+  jsonb,
+  index,
+} from "drizzle-orm/pg-core";
 
 export const user = pgTable("user", {
   id: text("id").primaryKey(),
@@ -49,3 +58,76 @@ export const verification = pgTable("verification", {
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
+
+export const apiKeys = pgTable(
+  "api_keys",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    label: text("label").notNull(),
+    keyPrefix: text("key_prefix").notNull(),
+    keyHash: text("key_hash").notNull().unique(),
+    isActive: boolean("is_active").notNull().default(true),
+    lastUsedAt: timestamp("last_used_at"),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (table) => [
+    index("api_keys_user_idx").on(table.userId),
+    index("api_keys_prefix_idx").on(table.keyPrefix),
+  ],
+);
+
+export const csvCalibrations = pgTable(
+  "csv_calibrations",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    fileName: text("file_name").notNull(),
+    totalRows: integer("total_rows").notNull(),
+    observedRtoRate: real("observed_rto_rate").notNull(),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (table) => [index("csv_calibrations_user_idx").on(table.userId)],
+);
+
+export const orders = pgTable(
+  "orders",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    apiKeyId: text("api_key_id").references(() => apiKeys.id, {
+      onDelete: "set null",
+    }),
+    externalOrderId: text("external_order_id"),
+
+    // Model input features
+    paymentMethod: text("payment_method").notNull(),
+    orderAmountInr: real("order_amount_inr").notNull(),
+    pincode: text("pincode").notNull(),
+    customerPastOrders: integer("customer_past_orders").notNull(),
+    customerPastRto: integer("customer_past_rto").notNull(),
+    addressLength: integer("address_length").notNull(),
+    hasHouseOrFlatNum: integer("has_house_or_flat_num").notNull(),
+    isVagueLandmark: integer("is_vague_landmark").notNull(),
+    cityPincodeMismatch: integer("city_pincode_mismatch").notNull(),
+    orderHour: integer("order_hour").notNull(),
+
+    // Advisory risk output
+    isHighRisk: boolean("is_high_risk").notNull(),
+    riskScore: real("risk_score").notNull(),
+    riskLevel: text("risk_level").notNull(),
+    reasons: jsonb("reasons").notNull().default([]),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (table) => [
+    index("orders_user_idx").on(table.userId),
+    index("orders_high_risk_idx").on(table.userId, table.isHighRisk),
+    index("orders_created_idx").on(table.createdAt),
+  ],
+);

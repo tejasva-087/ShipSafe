@@ -1,18 +1,18 @@
 @import "tailwindcss";
 
 @theme {
-  /* Brand: confident royal blue */
-  --color-brand-50: #eef4ff;
-  --color-brand-100: #dae6ff;
-  --color-brand-200: #bdd3ff;
-  --color-brand-300: #90b6ff;
-  --color-brand-400: #5c8dff;
-  --color-brand-500: #3768f5;
-  --color-brand-600: #2349e6;
-  --color-brand-700: #1c3acc;
-  --color-brand-800: #1d34a4;
-  --color-brand-900: #1d3281;
-  --color-brand-950: #151f4f;
+  /* Brand: crimson, built around #b4121b (brand-600) */
+  --color-brand-50: #fff1f1;
+  --color-brand-100: #ffdfe0;
+  --color-brand-200: #ffc4c6;
+  --color-brand-300: #ff9a9e;
+  --color-brand-400: #f2575f;
+  --color-brand-500: #d42a33;
+  --color-brand-600: #b4121b;
+  --color-brand-700: #930f17;
+  --color-brand-800: #780f16;
+  --color-brand-900: #5f1015;
+  --color-brand-950: #340408;
 
   /* Risk levels: map to risk_level low | medium | high */
   --color-risk-low-50: #ecfdf5;
@@ -20,41 +20,42 @@
   --color-risk-low-500: #10b981;
   --color-risk-low-700: #047857;
 
-  --color-risk-medium-50: #fff7ed;
-  --color-risk-medium-100: #ffedd5;
-  --color-risk-medium-500: #f97316;
-  --color-risk-medium-700: #c2410c;
+  --color-risk-medium-50: #fffbeb;
+  --color-risk-medium-100: #fef3c7;
+  --color-risk-medium-500: #f59e0b;
+  --color-risk-medium-700: #b45309;
 
-  --color-risk-high-50: #fff1f2;
-  --color-risk-high-100: #ffe4e6;
-  --color-risk-high-500: #f43f5e;
-  --color-risk-high-700: #be123c;
+  --color-risk-high-50: #fef2f2;
+  --color-risk-high-100: #fee2e2;
+  --color-risk-high-500: #ef4444;
+  --color-risk-high-700: #b91c1c;
 
-  /* Neutrals: navy-tinted ink */
-  --color-ink-50: #f5f7fb;
-  --color-ink-100: #eaeef6;
-  --color-ink-200: #d5dcea;
-  --color-ink-300: #b0bcd4;
-  --color-ink-400: #8091b3;
-  --color-ink-500: #5d6e92;
-  --color-ink-600: #475677;
-  --color-ink-700: #38445f;
-  --color-ink-800: #262f45;
-  --color-ink-900: #161c2e;
-  --color-ink-950: #0b0f1c;
+  /* Neutrals: true gray scale ending in pure black (#000) */
+  --color-ink-50: #fafafa;
+  --color-ink-100: #f2f2f2;
+  --color-ink-200: #e4e4e4;
+  --color-ink-300: #cfcfcf;
+  --color-ink-400: #a1a1a1;
+  --color-ink-500: #737373;
+  --color-ink-600: #525252;
+  --color-ink-700: #3d3d3d;
+  --color-ink-800: #262626;
+  --color-ink-900: #141414;
+  --color-ink-950: #000000;
 
   /* Semantic aliases */
   --color-surface: #ffffff;
   --color-surface-muted: var(--color-ink-50);
   --color-border: var(--color-ink-200);
-  --color-text: var(--color-ink-900);
-  --color-text-muted: var(--color-ink-500);
+  --color-text: var(--color-ink-950);
+  --color-text-muted: var(--color-ink-600);
   --color-primary: var(--color-brand-600);
   --color-primary-hover: var(--color-brand-700);
-  --color-focus-ring: var(--color-brand-400);
+  --color-primary-foreground: #ffffff;
+  --color-focus-ring: var(--color-brand-500);
 
   /* Feedback */
-  --color-info: var(--color-brand-500);
+  --color-info: var(--color-ink-700);
   --color-success: var(--color-risk-low-500);
   --color-warning: var(--color-risk-medium-500);
   --color-danger: var(--color-risk-high-500);
@@ -63,10 +64,13 @@
 /* Optional dark mode: override semantic aliases only */
 @media (prefers-color-scheme: dark) {
   :root {
-    --color-surface: #0b0f1c;
-    --color-surface-muted: #161c2e;
-    --color-border: #262f45;
-    --color-text: #f5f7fb;
-    --color-text-muted: #8091b3;
+    --color-surface: #000000;
+    --color-surface-muted: #141414;
+    --color-border: #262626;
+    --color-text: #fafafa;
+    --color-text-muted: #a1a1a1;
+    --color-primary: var(--color-brand-500);
+    --color-primary-hover: var(--color-brand-400);
+    --color-focus-ring: var(--color-brand-400);
   }
 }

@@ -1,0 +1,1 @@
+ALTER TABLE "orders" RENAME COLUMN "pincode_rto_rate" TO "pincode";
