@@ -7,6 +7,8 @@ Run locally with:
 from pathlib import Path
 import json
 from io import StringIO
+import hmac
+import os
 import threading
 
 import joblib
@@ -22,23 +24,42 @@ ROOT = Path(__file__).resolve().parents[1]
 def create_app(project_root=ROOT):
     app = Flask(__name__)
     app.config["MAX_CONTENT_LENGTH"] = 20 * 1024 * 1024
-    models_root = Path(project_root) / "models"
+    project_root = Path(project_root)
+    shared_models_root = project_root / "models"
+    models_root = Path(os.environ.get("DISPATCHGATE_MODELS_DIR", str(shared_models_root)))
     app.config["MODELS_ROOT"] = models_root
-    app.config["PROJECT_ROOT"] = Path(project_root)
+    app.config["PROJECT_ROOT"] = project_root
 
     config = None
     schema = None
     model = None
     load_error = None
     try:
-        config = json.loads((models_root / "decision_config.json").read_text())
-        schema = json.loads((models_root / "feature_schema.json").read_text())
-        model_path = models_root / (config["model_name"] + ".joblib")
+        config = json.loads((shared_models_root / "decision_config.json").read_text())
+        schema = json.loads((shared_models_root / "feature_schema.json").read_text())
+        model_path = shared_models_root / (config["model_name"] + ".joblib")
         model = joblib.load(model_path)
     except Exception as exc:  # surfaced by health instead of crashing import/WSGI startup
         load_error = str(exc)
     business_cache = {}
     training_lock = threading.Lock()
+    api_key = os.environ.get("DISPATCHGATE_API_KEY")
+    require_api_key = os.environ.get("DISPATCHGATE_REQUIRE_API_KEY", "false").lower() == "true"
+
+    @app.before_request
+    def protect_business_endpoints():
+        if request.endpoint not in {"predict", "train", "get_business_model"}:
+            return None
+        if not api_key:
+            if require_api_key:
+                return jsonify({"error": "api_key_not_configured",
+                                "message": "The API key is not configured on this service."}), 503
+            return None  # local development only; configure the key before public deployment
+        supplied = request.headers.get("X-API-Key", "")
+        if not hmac.compare_digest(supplied, api_key):
+            return jsonify({"error": "unauthorized",
+                            "message": "A valid X-API-Key header is required."}), 401
+        return None
 
     def resolve_business_model(business_id):
         business_id = validate_business_id(business_id)

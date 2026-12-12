@@ -57,7 +57,7 @@ Flask serves the shared saved model and can train a separate, versioned model fr
 .venv/bin/python -m src.api
 ```
 
-The service binds to `127.0.0.1:5000` by default.
+The local development server binds to `127.0.0.1:5000` by default. For production, use the Gunicorn start command in `render.yaml`.
 
 | Method and path | Purpose |
 |---|---|
@@ -72,10 +72,11 @@ Example request:
 ```bash
 curl -X POST http://127.0.0.1:5000/api/v1/predict \
   -H 'Content-Type: application/json' \
+  -H "X-API-Key: $DISPATCHGATE_API_KEY" \
   -d '{"order":{"payment_method":"COD","order_amount_inr":1499,"pincode_rto_rate":0.18,"customer_past_orders":1,"customer_past_rto":0,"address_length":72,"has_house_or_flat_num":1,"is_vague_landmark":0,"city_pincode_mismatch":0,"order_hour":14}}'
 ```
 
-Malformed input returns a JSON error with HTTP 400; unsupported content types return 415; an unavailable model returns 503. Request bodies are limited to 20 MB. The built-in Flask server is for local development; use a production WSGI server and add the deployment's authentication, TLS, and network controls before exposing the service outside localhost.
+Malformed input returns a JSON error with HTTP 400; unsupported content types return 415; an unavailable model returns 503. Request bodies are limited to 20 MB. When `DISPATCHGATE_API_KEY` is configured, prediction, training, and business-model status require an `X-API-Key` header. The Render Blueprint requires a key and generates one for the service; keep it secret. This is a single shared API key, not complete per-user or per-tenant authorization.
 
 ### Train from a business CSV
 
@@ -87,12 +88,24 @@ Each call is a **full retrain from the CSV submitted in that call**. Submit the 
 curl -X POST http://127.0.0.1:5000/api/v1/train \
   -H 'Content-Type: text/csv' \
   -H 'X-Business-ID: shop_42' \
+  -H "X-API-Key: $DISPATCHGATE_API_KEY" \
   --data-binary @business_orders.csv
 ```
 
 Alternatively, send JSON with `business_id` and a `csv` string. The response includes the chosen model, threshold, validation comparison, and one final holdout test evaluation. Each business gets its own versioned model under `models/businesses/<business_id>/`; uploads do not replace the shared model or other businesses' models. The newest model version becomes active for that business. To use it, include `business_id` alongside `order` in `/api/v1/predict`. The model-status endpoint returns the saved metrics.
 
-Training runs synchronously in the API process and does not guarantee better future predictions. Compare its holdout results with later real orders and recheck precision, recall, review volume, and calibration over time. The current endpoint uses a random split when no timestamp is supplied. Localhost is the only configured bind address; do not expose a training endpoint publicly without authentication, tenant authorization, and abuse/resource controls.
+Training runs synchronously in the API process and does not guarantee better future predictions. Compare its holdout results with later real orders and recheck precision, recall, review volume, and calibration over time. The current endpoint uses a random split when no timestamp is supplied. The API key is a basic barrier; before serving multiple external brands, add per-tenant identity and authorization plus controls against excessive training requests.
+
+### Deploy on Render
+
+The included `render.yaml` configures a Python web service, Gunicorn, API-key requirement, and a persistent disk mounted at `/var/data`. Business-specific model versions are written under `/var/data/models`, so they survive service restarts and deploys. Render's persistent disks require a paid service and prevent scaling that service to multiple instances; see [Render's persistent disk documentation](https://render.com/docs/disks). The API currently uses a local filesystem model registry, so keep the service at one instance.
+
+1. Create a **private** GitHub repository and push this project. The folder did not have a Git repository when deployment prep began. The new `.gitignore` keeps `.venv`, datasets, reports, backups, and unused model artifacts out of the repository while including the shared model needed by the API.
+2. In Render, create a Blueprint and connect that repository. Render reads `render.yaml`, installs `requirements.txt`, and starts `src.api:app` with Gunicorn.
+3. Wait for the service to deploy. Render generates `DISPATCHGATE_API_KEY`; copy its value from the service's Environment page and send it as `X-API-Key` on protected endpoints. Never commit that secret.
+4. Check `https://<your-service>.onrender.com/health`, then call `/api/v1/schema` or `/api/v1/predict` with the API-key header.
+
+Render's native Python service supports selecting a Python version with `.python-version`; this project pins Python 3.11 and pins the ML libraries to the versions used to serialize the model. See [Render's Python version configuration](https://render.com/docs/python-version) and [Flask deployment guide](https://render.com/docs/deploy-flask).
 
 ## Evaluation snapshot
 

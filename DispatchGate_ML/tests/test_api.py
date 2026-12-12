@@ -2,6 +2,7 @@ import unittest
 from pathlib import Path
 import shutil
 import tempfile
+from unittest.mock import patch
 
 import pandas as pd
 
@@ -97,6 +98,22 @@ class PredictionApiTests(unittest.TestCase):
         })
         self.assertEqual(response.status_code, 400)
         self.assertEqual(response.get_json()["error"], "invalid_business_id")
+
+    def test_api_key_protects_prediction_when_configured(self):
+        with patch.dict("os.environ", {"DISPATCHGATE_API_KEY": "test-secret"}):
+            client = create_app(project_root=self.project_root).test_client()
+        body = {"order": SAMPLE_ORDER}
+        unauthorized = client.post("/api/v1/predict", json=body)
+        authorized = client.post("/api/v1/predict", json=body,
+                                 headers={"X-API-Key": "test-secret"})
+        self.assertEqual(unauthorized.status_code, 401)
+        self.assertEqual(authorized.status_code, 200)
+
+    def test_required_api_key_misconfiguration_fails_closed(self):
+        with patch.dict("os.environ", {"DISPATCHGATE_REQUIRE_API_KEY": "true"}, clear=True):
+            client = create_app(project_root=self.project_root).test_client()
+        response = client.post("/api/v1/predict", json={"order": SAMPLE_ORDER})
+        self.assertEqual(response.status_code, 503)
 
 
 if __name__ == "__main__":
