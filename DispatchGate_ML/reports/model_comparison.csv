@@ -1,0 +1,2 @@
+model_name,model_version,dataset_version,threshold,test_rows,accuracy,precision,recall,f1_score,roc_auc,pr_auc,brier_score,log_loss,expected_calibration_error,manual_review_rate
+logistic_regression,v1-2026-12-13,V1 synthetic,0.24,2000,0.7305,0.43582089552238806,0.6445916114790287,0.5200356188780053,0.7633631139669317,0.5248127551903004,0.14349878391570514,0.4500330214186237,0.011963734288262709,0.335

@@ -1,0 +1,123 @@
+{
+  "logistic_regression": {
+    "model_name": "logistic_regression",
+    "model_version": "v1-2026-12-13",
+    "dataset_version": "V1 synthetic",
+    "threshold": 0.24,
+    "test_rows": 2000,
+    "accuracy": 0.7305,
+    "precision": 0.43582089552238806,
+    "recall": 0.6445916114790287,
+    "f1_score": 0.5200356188780053,
+    "roc_auc": 0.7633631139669317,
+    "pr_auc": 0.5248127551903004,
+    "brier_score": 0.14349878391570514,
+    "log_loss": 0.4500330214186237,
+    "expected_calibration_error": 0.011963734288262709,
+    "manual_review_rate": 0.335,
+    "confusion_matrix_labels": [
+      "Non-RTO",
+      "RTO"
+    ],
+    "confusion_matrix": [
+      [
+        1169,
+        378
+      ],
+      [
+        161,
+        292
+      ]
+    ],
+    "classification_report": {
+      "Non-RTO": {
+        "precision": 0.8789473684210526,
+        "recall": 0.755656108597285,
+        "f1-score": 0.8126520681265207,
+        "support": 1547.0
+      },
+      "RTO": {
+        "precision": 0.43582089552238806,
+        "recall": 0.6445916114790287,
+        "f1-score": 0.5200356188780053,
+        "support": 453.0
+      },
+      "accuracy": 0.7305,
+      "macro avg": {
+        "precision": 0.6573841319717203,
+        "recall": 0.7001238600381569,
+        "f1-score": 0.6663438435022631,
+        "support": 2000.0
+      },
+      "weighted avg": {
+        "precision": 0.778579222309505,
+        "recall": 0.7305,
+        "f1-score": 0.7463744423717319,
+        "support": 2000.0
+      }
+    },
+    "calibration_bins": [
+      {
+        "bin": "(-0.001, 0.1]",
+        "count": 456,
+        "mean_predicted_probability": 0.07290470588473834,
+        "observed_rto_rate": 0.06578947368421052
+      },
+      {
+        "bin": "(0.1, 0.2]",
+        "count": 716,
+        "mean_predicted_probability": 0.14462877544408917,
+        "observed_rto_rate": 0.138268156424581
+      },
+      {
+        "bin": "(0.2, 0.3]",
+        "count": 327,
+        "mean_predicted_probability": 0.24360055242413656,
+        "observed_rto_rate": 0.23853211009174313
+      },
+      {
+        "bin": "(0.3, 0.4]",
+        "count": 212,
+        "mean_predicted_probability": 0.34929545168523,
+        "observed_rto_rate": 0.3867924528301887
+      },
+      {
+        "bin": "(0.4, 0.5]",
+        "count": 115,
+        "mean_predicted_probability": 0.4480801993739082,
+        "observed_rto_rate": 0.45217391304347826
+      },
+      {
+        "bin": "(0.5, 0.6]",
+        "count": 74,
+        "mean_predicted_probability": 0.5408393202492789,
+        "observed_rto_rate": 0.5
+      },
+      {
+        "bin": "(0.6, 0.7]",
+        "count": 42,
+        "mean_predicted_probability": 0.6402596930585779,
+        "observed_rto_rate": 0.6428571428571429
+      },
+      {
+        "bin": "(0.7, 0.8]",
+        "count": 35,
+        "mean_predicted_probability": 0.7477837154695894,
+        "observed_rto_rate": 0.7714285714285715
+      },
+      {
+        "bin": "(0.8, 0.9]",
+        "count": 15,
+        "mean_predicted_probability": 0.828223480744734,
+        "observed_rto_rate": 0.9333333333333333
+      },
+      {
+        "bin": "(0.9, 1.0]",
+        "count": 8,
+        "mean_predicted_probability": 0.9394721475390884,
+        "observed_rto_rate": 0.875
+      }
+    ],
+    "interpretation": "Synthetic V1 holdout only; calibration and discrimination do not establish real-world performance."
+  }
+}

@@ -1,0 +1,93 @@
+{
+  "dataset": "V1 synthetic; not a real-world sample",
+  "rows": 10000,
+  "overall_rto_rate": 0.2265,
+  "rto_rate_by_feature": {
+    "payment_method": [
+      {
+        "value": "COD",
+        "count": 6543,
+        "rto_rate": 0.2602781598655051
+      },
+      {
+        "value": "PREPAID",
+        "count": 3457,
+        "rto_rate": 0.16256870118599942
+      }
+    ],
+    "has_house_or_flat_num": [
+      {
+        "value": "0",
+        "count": 2204,
+        "rto_rate": 0.2872050816696915
+      },
+      {
+        "value": "1",
+        "count": 7796,
+        "rto_rate": 0.20933812211390457
+      }
+    ],
+    "is_vague_landmark": [
+      {
+        "value": "0",
+        "count": 8131,
+        "rto_rate": 0.21350387406223098
+      },
+      {
+        "value": "1",
+        "count": 1869,
+        "rto_rate": 0.2830390583199572
+      }
+    ],
+    "city_pincode_mismatch": [
+      {
+        "value": "0",
+        "count": 9324,
+        "rto_rate": 0.21846846846846846
+      },
+      {
+        "value": "1",
+        "count": 676,
+        "rto_rate": 0.33727810650887574
+      }
+    ]
+  },
+  "order_amount_quartiles": [
+    {
+      "range": "(298.999, 772.815]",
+      "count": 2500,
+      "rto_rate": 0.21
+    },
+    {
+      "range": "(772.815, 1252.915]",
+      "count": 2500,
+      "rto_rate": 0.2064
+    },
+    {
+      "range": "(1252.915, 2053.082]",
+      "count": 2500,
+      "rto_rate": 0.2212
+    },
+    {
+      "range": "(2053.082, 12000.0]",
+      "count": 2500,
+      "rto_rate": 0.2684
+    }
+  ],
+  "feature_target_correlations": {
+    "has_house_or_flat_num": -0.07711354443030957,
+    "address_length": -0.046917565557285525,
+    "order_hour": 0.00275052349533431,
+    "pincode_rto_rate": 0.05923513858513221,
+    "is_vague_landmark": 0.06476151186206162,
+    "city_pincode_mismatch": 0.07126263733747458,
+    "customer_past_orders": 0.2504365836014316,
+    "customer_past_rto": 0.3350328362902235
+  },
+  "interpretation": "Descriptive associations only. V1 is synthetic and has no IDs or timestamps to validate history-feature chronology.",
+  "plots": [
+    "reports/figures/target_and_payment.png",
+    "reports/figures/order_amount_patterns.png",
+    "reports/figures/feature_target_correlations.png"
+  ]
+}

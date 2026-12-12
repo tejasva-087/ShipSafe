@@ -1,0 +1,24 @@
+{
+  "model_name": "logistic_regression",
+  "threshold": 0.25,
+  "decision_rule": "MANUAL_REVIEW when predicted RTO probability >= threshold",
+  "features": [
+    "payment_method",
+    "order_amount_inr",
+    "pincode_rto_rate",
+    "customer_past_orders",
+    "customer_past_rto",
+    "address_length",
+    "has_house_or_flat_num",
+    "is_vague_landmark",
+    "city_pincode_mismatch",
+    "order_hour"
+  ],
+  "target": "is_rto",
+  "split": {
+    "random_state": 42,
+    "test_size": 0.2,
+    "validation_size_of_development": 0.2
+  },
+  "selection_basis": "Validation recall/manual review tradeoff; threshold fixed before test evaluation."
+}

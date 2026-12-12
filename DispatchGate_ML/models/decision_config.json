@@ -1,0 +1,95 @@
+{
+  "model_name": "logistic_regression",
+  "model_version": "v1-2026-12-13",
+  "threshold": 0.24,
+  "decision_rule": "MANUAL_REVIEW when predicted RTO probability >= threshold",
+  "features": [
+    "payment_method",
+    "order_amount_inr",
+    "pincode_rto_rate",
+    "customer_past_orders",
+    "customer_past_rto",
+    "address_length",
+    "has_house_or_flat_num",
+    "is_vague_landmark",
+    "city_pincode_mismatch",
+    "order_hour"
+  ],
+  "target": "is_rto",
+  "categorical_features": [
+    "payment_method"
+  ],
+  "numerical_features": [
+    "order_amount_inr",
+    "pincode_rto_rate",
+    "customer_past_orders",
+    "customer_past_rto",
+    "address_length",
+    "has_house_or_flat_num",
+    "is_vague_landmark",
+    "city_pincode_mismatch",
+    "order_hour"
+  ],
+  "dataset": {
+    "version": "V1 synthetic",
+    "path": "data/raw/cod_rto_dataset.csv",
+    "sha256": "38bca9f99d3519f721d454c69e9a98b79a357caaecb59cda96c2881a3f13e5df",
+    "rows": 10000
+  },
+  "training": {
+    "random_state": 42,
+    "test_size": 0.2,
+    "validation_size_of_development": 0.2,
+    "training_rows": 6400,
+    "validation_rows": 1600,
+    "development_rows": 8000,
+    "test_rows": 2000,
+    "review_capacity_constraint": 0.35,
+    "selection_basis": "Maximize validation recall subject to manual-review rate <= 35%; ties use precision then PR-AUC.",
+    "candidate_models": [
+      "logistic_regression",
+      "random_forest"
+    ],
+    "classifier_parameters": {
+      "logistic_regression": {
+        "C": 1.0,
+        "class_weight": null,
+        "dual": false,
+        "fit_intercept": true,
+        "intercept_scaling": 1,
+        "l1_ratio": null,
+        "max_iter": 2000,
+        "multi_class": "deprecated",
+        "n_jobs": null,
+        "penalty": "l2",
+        "random_state": 42,
+        "solver": "liblinear",
+        "tol": 0.0001,
+        "verbose": 0,
+        "warm_start": false
+      },
+      "random_forest": {
+        "bootstrap": true,
+        "ccp_alpha": 0.0,
+        "class_weight": null,
+        "criterion": "gini",
+        "max_depth": null,
+        "max_features": "sqrt",
+        "max_leaf_nodes": null,
+        "max_samples": null,
+        "min_impurity_decrease": 0.0,
+        "min_samples_leaf": 3,
+        "min_samples_split": 2,
+        "min_weight_fraction_leaf": 0.0,
+        "monotonic_cst": null,
+        "n_estimators": 400,
+        "n_jobs": -1,
+        "oob_score": false,
+        "random_state": 42,
+        "verbose": 0,
+        "warm_start": false
+      }
+    }
+  },
+  "probability_note": "Scores are model estimates; see calibration reports. V1 is synthetic and does not establish real-world probabilities."
+}

@@ -1,0 +1,301 @@
+{
+  "rows": 10000,
+  "columns": [
+    "payment_method",
+    "order_amount_inr",
+    "pincode_rto_rate",
+    "customer_past_orders",
+    "customer_past_rto",
+    "address_length",
+    "has_house_or_flat_num",
+    "is_vague_landmark",
+    "city_pincode_mismatch",
+    "order_hour",
+    "is_rto"
+  ],
+  "dtypes": {
+    "payment_method": "object",
+    "order_amount_inr": "float64",
+    "pincode_rto_rate": "float64",
+    "customer_past_orders": "int64",
+    "customer_past_rto": "int64",
+    "address_length": "int64",
+    "has_house_or_flat_num": "int64",
+    "is_vague_landmark": "int64",
+    "city_pincode_mismatch": "int64",
+    "order_hour": "int64",
+    "is_rto": "int64"
+  },
+  "missing_values": {
+    "payment_method": 0,
+    "order_amount_inr": 0,
+    "pincode_rto_rate": 0,
+    "customer_past_orders": 0,
+    "customer_past_rto": 0,
+    "address_length": 0,
+    "has_house_or_flat_num": 0,
+    "is_vague_landmark": 0,
+    "city_pincode_mismatch": 0,
+    "order_hour": 0,
+    "is_rto": 0
+  },
+  "exact_duplicate_rows": 0,
+  "target_counts": {
+    "0": 7735,
+    "1": 2265
+  },
+  "target_rto_rate": 0.2265,
+  "categorical_distributions": {
+    "payment_method": {
+      "COD": 6543,
+      "PREPAID": 3457
+    }
+  },
+  "numeric_summary": {
+    "order_amount_inr": {
+      "count": 10000.0,
+      "mean": 1637.4032180000002,
+      "std": 1316.1228703983543,
+      "min": 299.0,
+      "25%": 772.815,
+      "50%": 1252.915,
+      "75%": 2053.0825,
+      "max": 12000.0
+    },
+    "pincode_rto_rate": {
+      "count": 10000.0,
+      "mean": 0.18325314,
+      "std": 0.08560838187727393,
+      "min": 0.021,
+      "25%": 0.1167,
+      "50%": 0.1741,
+      "75%": 0.24082499999999998,
+      "max": 0.5058
+    },
+    "customer_past_orders": {
+      "count": 10000.0,
+      "mean": 2.4189,
+      "std": 1.559059285782827,
+      "min": 0.0,
+      "25%": 1.0,
+      "50%": 2.0,
+      "75%": 3.0,
+      "max": 10.0
+    },
+    "customer_past_rto": {
+      "count": 10000.0,
+      "mean": 0.4112,
+      "std": 0.6622374316222122,
+      "min": 0.0,
+      "25%": 0.0,
+      "50%": 0.0,
+      "75%": 1.0,
+      "max": 5.0
+    },
+    "address_length": {
+      "count": 10000.0,
+      "mean": 68.7804,
+      "std": 19.79212845236377,
+      "min": 12.0,
+      "25%": 55.0,
+      "50%": 69.0,
+      "75%": 82.0,
+      "max": 157.0
+    },
+    "has_house_or_flat_num": {
+      "count": 10000.0,
+      "mean": 0.7796,
+      "std": 0.41453712029492634,
+      "min": 0.0,
+      "25%": 1.0,
+      "50%": 1.0,
+      "75%": 1.0,
+      "max": 1.0
+    },
+    "is_vague_landmark": {
+      "count": 10000.0,
+      "mean": 0.1869,
+      "std": 0.389850725738501,
+      "min": 0.0,
+      "25%": 0.0,
+      "50%": 0.0,
+      "75%": 0.0,
+      "max": 1.0
+    },
+    "city_pincode_mismatch": {
+      "count": 10000.0,
+      "mean": 0.0676,
+      "std": 0.2510707941086845,
+      "min": 0.0,
+      "25%": 0.0,
+      "50%": 0.0,
+      "75%": 0.0,
+      "max": 1.0
+    },
+    "order_hour": {
+      "count": 10000.0,
+      "mean": 11.4546,
+      "std": 6.8910440057185,
+      "min": 0.0,
+      "25%": 6.0,
+      "50%": 11.0,
+      "75%": 17.0,
+      "max": 23.0
+    },
+    "is_rto": {
+      "count": 10000.0,
+      "mean": 0.2265,
+      "std": 0.4185872328764372,
+      "min": 0.0,
+      "25%": 0.0,
+      "50%": 0.0,
+      "75%": 0.0,
+      "max": 1.0
+    }
+  },
+  "iqr_outlier_screen": {
+    "order_amount_inr": {
+      "lower_fence": -1147.5862499999998,
+      "upper_fence": 3973.48375,
+      "outside_fence_count": 576,
+      "outside_fence_rate": 0.0576
+    },
+    "pincode_rto_rate": {
+      "lower_fence": -0.06948749999999998,
+      "upper_fence": 0.42701249999999996,
+      "outside_fence_count": 41,
+      "outside_fence_rate": 0.0041
+    },
+    "customer_past_orders": {
+      "lower_fence": -2.0,
+      "upper_fence": 6.0,
+      "outside_fence_count": 131,
+      "outside_fence_rate": 0.0131
+    },
+    "customer_past_rto": {
+      "lower_fence": -1.5,
+      "upper_fence": 2.5,
+      "outside_fence_count": 122,
+      "outside_fence_rate": 0.0122
+    },
+    "address_length": {
+      "lower_fence": 14.5,
+      "upper_fence": 122.5,
+      "outside_fence_count": 66,
+      "outside_fence_rate": 0.0066
+    },
+    "has_house_or_flat_num": {
+      "lower_fence": 1.0,
+      "upper_fence": 1.0,
+      "outside_fence_count": 2204,
+      "outside_fence_rate": 0.2204
+    },
+    "is_vague_landmark": {
+      "lower_fence": 0.0,
+      "upper_fence": 0.0,
+      "outside_fence_count": 1869,
+      "outside_fence_rate": 0.1869
+    },
+    "city_pincode_mismatch": {
+      "lower_fence": 0.0,
+      "upper_fence": 0.0,
+      "outside_fence_count": 676,
+      "outside_fence_rate": 0.0676
+    },
+    "order_hour": {
+      "lower_fence": -10.5,
+      "upper_fence": 33.5,
+      "outside_fence_count": 0,
+      "outside_fence_rate": 0.0
+    }
+  },
+  "feature_target_correlations": {
+    "order_amount_inr": 0.07117940447926215,
+    "pincode_rto_rate": 0.05923513858513221,
+    "customer_past_orders": 0.2504365836014316,
+    "customer_past_rto": 0.3350328362902235,
+    "address_length": -0.046917565557285525,
+    "has_house_or_flat_num": -0.07711354443030957,
+    "is_vague_landmark": 0.06476151186206162,
+    "city_pincode_mismatch": 0.07126263733747458,
+    "order_hour": 0.00275052349533431
+  },
+  "rto_rates_by_feature": {
+    "payment_method": [
+      {
+        "payment_method": "COD",
+        "count": 6543,
+        "rto_rate": 0.2602781598655051
+      },
+      {
+        "payment_method": "PREPAID",
+        "count": 3457,
+        "rto_rate": 0.16256870118599942
+      }
+    ],
+    "has_house_or_flat_num": [
+      {
+        "has_house_or_flat_num": 0,
+        "count": 2204,
+        "rto_rate": 0.2872050816696915
+      },
+      {
+        "has_house_or_flat_num": 1,
+        "count": 7796,
+        "rto_rate": 0.20933812211390457
+      }
+    ],
+    "is_vague_landmark": [
+      {
+        "is_vague_landmark": 0,
+        "count": 8131,
+        "rto_rate": 0.21350387406223098
+      },
+      {
+        "is_vague_landmark": 1,
+        "count": 1869,
+        "rto_rate": 0.2830390583199572
+      }
+    ],
+    "city_pincode_mismatch": [
+      {
+        "city_pincode_mismatch": 0,
+        "count": 9324,
+        "rto_rate": 0.21846846846846846
+      },
+      {
+        "city_pincode_mismatch": 1,
+        "count": 676,
+        "rto_rate": 0.33727810650887574
+      }
+    ],
+    "order_amount_quartile": [
+      {
+        "order_amount_quartile": "(1252.915, 2053.082]",
+        "count": 2500,
+        "rto_rate": 0.2212
+      },
+      {
+        "order_amount_quartile": "(2053.082, 12000.0]",
+        "count": 2500,
+        "rto_rate": 0.2684
+      },
+      {
+        "order_amount_quartile": "(298.999, 772.815]",
+        "count": 2500,
+        "rto_rate": 0.21
+      },
+      {
+        "order_amount_quartile": "(772.815, 1252.915]",
+        "count": 2500,
+        "rto_rate": 0.2064
+      }
+    ]
+  },
+  "leakage_notes": [
+    "V1 has no customer IDs, PIN code IDs, or timestamps; its history features cannot be checked for chronological provenance.",
+    "All listed columns are intended as pre-dispatch features, but production feature availability still requires source-system verification.",
+    "IQR fence counts flag unusual values for review; they do not by themselves indicate invalid records."
+  ],
+  "validation_errors": []
+}
