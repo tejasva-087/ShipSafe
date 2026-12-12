@@ -1,14 +1,9 @@
-import json
 import unittest
-from pathlib import Path
 
 import pandas as pd
 
 from src.check_data import DATA_PATH, validate_dataset
-from src.predict import SAMPLE_ORDER, predict_order, validate_order
-
-ROOT = Path(__file__).resolve().parents[1]
-
+from src.predict import SAMPLE_ORDER, predict_order
 
 class DataValidationTests(unittest.TestCase):
     def test_v1_passes_domain_validation(self):
@@ -29,15 +24,13 @@ class PredictionTests(unittest.TestCase):
         self.assertIn(result["decision"], {"APPROVE", "MANUAL_REVIEW"})
 
     def test_invalid_feature_set_is_rejected(self):
-        config = json.loads((ROOT / "models" / "decision_config.json").read_text())
         with self.assertRaisesRegex(ValueError, "Feature mismatch"):
-            validate_order({"payment_method": "COD"}, config)
+            predict_order({"payment_method": "COD"})
 
     def test_invalid_customer_history_is_rejected(self):
-        config = json.loads((ROOT / "models" / "decision_config.json").read_text())
         order = dict(SAMPLE_ORDER, customer_past_rto=2)
         with self.assertRaisesRegex(ValueError, "cannot exceed"):
-            validate_order(order, config)
+            predict_order(order)
 
 
 if __name__ == "__main__":

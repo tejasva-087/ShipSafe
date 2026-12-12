@@ -10,7 +10,7 @@ V1 was generated independently row by row. It contains no persistent customer ID
 
 ## Features and model
 
-The model uses `payment_method`, `order_amount_inr`, `pincode_rto_rate`, `customer_past_orders`, `customer_past_rto`, `address_length`, `has_house_or_flat_num`, `is_vague_landmark`, `city_pincode_mismatch`, and `order_hour`. These are intended to be known before dispatch. Do not use post-dispatch outcomes or derive current-order features from its outcome.
+The model's internal features include `pincode_rto_rate`, but the checkout/API caller supplies the customer's `pincode`. The API derives the rate from earlier labelled orders for that business; a consumer never needs to know the rate. The other inputs are `payment_method`, `order_amount_inr`, `customer_past_orders`, `customer_past_rto`, `address_length`, `has_house_or_flat_num`, `is_vague_landmark`, `city_pincode_mismatch`, and `order_hour`. Do not use post-dispatch outcomes or derive current-order features from its own outcome.
 
 The saved pipeline imputes numeric fields, scales them, imputes and one-hot encodes payment method, and applies Logistic Regression. A Random Forest is compared on the same training and validation splits. The model and threshold are selected using validation only: maximize RTO recall with manual review capped at 35% of validation orders; ties prefer precision and then PR-AUC. The selected threshold is 0.24. The final test set is scored only by `src/evaluate.py` after selection.
 
@@ -44,10 +44,12 @@ Score the built-in example:
 Or pass a JSON object containing exactly the 10 features, either inline or in a file:
 
 ```bash
-.venv/bin/python src/predict.py --input '{"payment_method":"COD","order_amount_inr":1499,"pincode_rto_rate":0.18,"customer_past_orders":1,"customer_past_rto":0,"address_length":72,"has_house_or_flat_num":1,"is_vague_landmark":0,"city_pincode_mismatch":0,"order_hour":14}'
+.venv/bin/python src/predict.py --input '{"payment_method":"COD","order_amount_inr":1499,"pincode":"560001","customer_past_orders":1,"customer_past_rto":0,"address_length":72,"has_house_or_flat_num":1,"is_vague_landmark":0,"city_pincode_mismatch":0,"order_hour":14}'
 ```
 
 The response includes the estimated model score, threshold, version, and either `APPROVE` or `MANUAL_REVIEW`. The score is an estimate from the synthetic model, not a demonstrated real-world probability. The selected threshold is a configurable operating point, not an automatic block decision.
+
+The shared V1 synthetic model has no real PIN identities or history. When using it, the API accepts `pincode` but uses the model's fitted median PIN-rate value as a cold-start fallback; this is not a PIN-specific risk estimate. A business-specific model gets a PIN lookup only when trained from the raw-PIN CSV format below.
 
 ## Flask API
 
@@ -57,7 +59,7 @@ Flask serves the shared saved model and can train a separate, versioned model fr
 .venv/bin/python -m src.api
 ```
 
-The local development server binds to `127.0.0.1:5000` by default. For production, use the Gunicorn start command in `render.yaml`.
+The local development server binds to `127.0.0.1:5000` by default. For production, use the Gunicorn start command in `railpack.json`.
 
 | Method and path | Purpose |
 |---|---|
@@ -73,14 +75,14 @@ Example request:
 curl -X POST http://127.0.0.1:5000/api/v1/predict \
   -H 'Content-Type: application/json' \
   -H "X-API-Key: $DISPATCHGATE_API_KEY" \
-  -d '{"order":{"payment_method":"COD","order_amount_inr":1499,"pincode_rto_rate":0.18,"customer_past_orders":1,"customer_past_rto":0,"address_length":72,"has_house_or_flat_num":1,"is_vague_landmark":0,"city_pincode_mismatch":0,"order_hour":14}}'
+  -d '{"order":{"payment_method":"COD","order_amount_inr":1499,"pincode":"560001","customer_past_orders":1,"customer_past_rto":0,"address_length":72,"has_house_or_flat_num":1,"is_vague_landmark":0,"city_pincode_mismatch":0,"order_hour":14}}'
 ```
 
-Malformed input returns a JSON error with HTTP 400; unsupported content types return 415; an unavailable model returns 503. Request bodies are limited to 20 MB. When `DISPATCHGATE_API_KEY` is configured, prediction, training, and business-model status require an `X-API-Key` header. The Render Blueprint requires a key and generates one for the service; keep it secret. This is a single shared API key, not complete per-user or per-tenant authorization.
+Malformed input returns a JSON error with HTTP 400; unsupported content types return 415; an unavailable model returns 503. Request bodies are limited to 20 MB. When `DISPATCHGATE_API_KEY` is configured, prediction, training, and business-model status require an `X-API-Key` header. For a hosted service, set a strong secret for that variable and keep it out of this project. This is a single shared API key, not complete per-user or per-tenant authorization.
 
 ### Train from a business CSV
 
-Training data must contain the same 10 feature columns listed above and an `is_rto` label (0 or 1) for each completed order. It must have 300–50,000 rows, at least 30 examples of each label, and pass the same feature-domain checks. An optional `order_timestamp` column is used only to make chronological splits; it is excluded from model features. Without it, the endpoint uses stratified random splits and reports that limitation. Customer/PIN history inputs still must have been calculated using earlier orders only.
+Training data needs an `is_rto` label (0 or 1) and 300–50,000 orders, with at least 30 examples of each label. For automatic PIN rates, include raw `pincode`, `order_timestamp`, and `rto_resolved_at` columns instead of `pincode_rto_rate`; the API uses only outcomes resolved before each order was placed, then saves the matured per-PIN history for future predictions. These timestamps are not model features. Legacy CSVs that already contain `pincode_rto_rate` are accepted, but they cannot create a PIN-specific lookup; predictions with those models use the model's training median fallback. Customer-history inputs must still be derived from earlier orders only.
 
 Each call is a **full retrain from the CSV submitted in that call**. Submit the business's complete labelled history for each retrain; the endpoint does not append new rows to a previously stored dataset or incrementally update model weights. Raw uploaded CSV rows are not retained; only versioned model artifacts and summary metadata are saved. Send raw CSV bytes in the request body and identify the business in a header:
 
@@ -96,16 +98,31 @@ Alternatively, send JSON with `business_id` and a `csv` string. The response inc
 
 Training runs synchronously in the API process and does not guarantee better future predictions. Compare its holdout results with later real orders and recheck precision, recall, review volume, and calibration over time. The current endpoint uses a random split when no timestamp is supplied. The API key is a basic barrier; before serving multiple external brands, add per-tenant identity and authorization plus controls against excessive training requests.
 
-### Deploy on Render
+### Deploy directly from this folder with Railway
 
-The included `render.yaml` configures a Python web service, Gunicorn, API-key requirement, and a persistent disk mounted at `/var/data`. Business-specific model versions are written under `/var/data/models`, so they survive service restarts and deploys. Render's persistent disks require a paid service and prevent scaling that service to multiple instances; see [Render's persistent disk documentation](https://render.com/docs/disks). The API currently uses a local filesystem model registry, so keep the service at one instance.
+Railway's CLI uploads and deploys the current local directory; a GitHub repository is not required. The root `railpack.json` sets the Gunicorn start command and binds to Railway's assigned port. The `.gitignore` keeps the virtual environment, raw data, reports, backups, and unused model artifacts out of the upload while including the shared model required by the API.
 
-1. Create a **private** GitHub repository and push this project. The folder did not have a Git repository when deployment prep began. The new `.gitignore` keeps `.venv`, datasets, reports, backups, and unused model artifacts out of the repository while including the shared model needed by the API.
-2. In Render, create a Blueprint and connect that repository. Render reads `render.yaml`, installs `requirements.txt`, and starts `src.api:app` with Gunicorn.
-3. Wait for the service to deploy. Render generates `DISPATCHGATE_API_KEY`; copy its value from the service's Environment page and send it as `X-API-Key` on protected endpoints. Never commit that secret.
-4. Check `https://<your-service>.onrender.com/health`, then call `/api/v1/schema` or `/api/v1/predict` with the API-key header.
+1. Install and sign in to the Railway CLI:
 
-Render's native Python service supports selecting a Python version with `.python-version`; this project pins Python 3.11 and pins the ML libraries to the versions used to serialize the model. See [Render's Python version configuration](https://render.com/docs/python-version) and [Flask deployment guide](https://render.com/docs/deploy-flask).
+   ```bash
+   brew install railway
+   railway login
+   ```
+
+2. From the project directory, deploy the folder:
+
+   ```bash
+   cd /Users/aryan/Desktop/DispatchGate_ML
+   railway up --new --name dispatchgate-api
+   ```
+
+3. In the Railway dashboard, attach a persistent volume to the service at `/data`. Set `DISPATCHGATE_MODELS_DIR=/data/models`, `DISPATCHGATE_REQUIRE_API_KEY=true`, and `DISPATCHGATE_API_KEY` to a strong secret. The business model versions must live on a volume to survive redeploys. Railway mounts volumes at the configured absolute path; see [Railway volume docs](https://docs.railway.com/volumes).
+
+4. Configure `/health` as the service healthcheck, redeploy if prompted, then add a public domain with `railway domain`. Railway's CLI upload does not expose the service publicly by itself. See the [Railway local deploy command](https://docs.railway.com/cli/up) and [healthcheck docs](https://docs.railway.com/deployments/healthchecks).
+
+5. Check `https://<your-domain>/health`, then call protected endpoints with `X-API-Key: <your-secret>`. Never put the secret in this project or commit it.
+
+This setup uses one API key and one service instance; it is a deployment starting point, not complete per-tenant authorization or a horizontally scaled production architecture. Review Railway's current usage and volume pricing before creating paid resources. Python is pinned to 3.11 and the ML libraries are pinned to the versions used to serialize the shared model.
 
 ## Evaluation snapshot
 

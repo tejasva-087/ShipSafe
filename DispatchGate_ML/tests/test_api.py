@@ -6,8 +6,7 @@ from unittest.mock import patch
 
 import pandas as pd
 
-from src.api import create_app
-from src.predict import SAMPLE_ORDER
+from src.api import API_SAMPLE_ORDER, create_app
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -37,10 +36,10 @@ class PredictionApiTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         body = response.get_json()
         self.assertEqual(len(body["input_schema"]["features"]), 10)
-        self.assertEqual(body["request_body"]["order"], SAMPLE_ORDER)
+        self.assertEqual(body["request_body"]["order"], API_SAMPLE_ORDER)
 
     def test_predict_returns_score_and_decision(self):
-        response = self.client.post("/api/v1/predict", json={"order": SAMPLE_ORDER})
+        response = self.client.post("/api/v1/predict", json={"order": API_SAMPLE_ORDER})
         self.assertEqual(response.status_code, 200)
         body = response.get_json()
         self.assertGreaterEqual(body["rto_probability"], 0)
@@ -74,7 +73,7 @@ class PredictionApiTests(unittest.TestCase):
         self.assertEqual(status.get_json()["model_version"], training_body["model_version"])
 
         prediction = self.client.post("/api/v1/predict", json={
-            "business_id": "shop_42", "order": SAMPLE_ORDER,
+            "business_id": "shop_42", "order": API_SAMPLE_ORDER,
         })
         self.assertEqual(prediction.status_code, 200)
         self.assertEqual(prediction.get_json()["business_id"], "shop_42")
@@ -83,14 +82,26 @@ class PredictionApiTests(unittest.TestCase):
     def test_raw_csv_body_training_is_supported(self):
         frame = pd.read_csv(ROOT / "data" / "raw" / "cod_rto_dataset.csv")
         frame = frame.sample(n=600, random_state=17)
+        frame = frame.drop(columns=["pincode_rto_rate"])
+        frame["pincode"] = ["560001", "110001", "400001"] * 200
         frame["order_timestamp"] = pd.date_range("2026-01-01", periods=len(frame),
                                                  freq="h").astype(str)
+        frame["rto_resolved_at"] = (pd.to_datetime(frame["order_timestamp"]) +
+                                    pd.Timedelta(days=5)).astype(str)
         csv_text = frame.to_csv(index=False)
         response = self.client.post("/api/v1/train", data=csv_text,
                                    content_type="text/csv",
                                    headers={"X-Business-ID": "shop_raw"})
         self.assertEqual(response.status_code, 201, response.get_json())
         self.assertIn("chronological", response.get_json()["evaluation_split"])
+        self.assertEqual(response.get_json()["pincode_rate_feature"]["source"],
+                         "labels resolved before each order")
+        prediction = self.client.post("/api/v1/predict", json={
+            "business_id": "shop_raw", "order": API_SAMPLE_ORDER,
+        })
+        self.assertEqual(prediction.status_code, 200)
+        self.assertIn(prediction.get_json()["pincode_rate_source"],
+                      {"business_pincode_history", "business_global_fallback"})
 
     def test_invalid_training_id_is_rejected(self):
         response = self.client.post("/api/v1/train", json={
@@ -102,7 +113,7 @@ class PredictionApiTests(unittest.TestCase):
     def test_api_key_protects_prediction_when_configured(self):
         with patch.dict("os.environ", {"DISPATCHGATE_API_KEY": "test-secret"}):
             client = create_app(project_root=self.project_root).test_client()
-        body = {"order": SAMPLE_ORDER}
+        body = {"order": API_SAMPLE_ORDER}
         unauthorized = client.post("/api/v1/predict", json=body)
         authorized = client.post("/api/v1/predict", json=body,
                                  headers={"X-API-Key": "test-secret"})
@@ -112,7 +123,7 @@ class PredictionApiTests(unittest.TestCase):
     def test_required_api_key_misconfiguration_fails_closed(self):
         with patch.dict("os.environ", {"DISPATCHGATE_REQUIRE_API_KEY": "true"}, clear=True):
             client = create_app(project_root=self.project_root).test_client()
-        response = client.post("/api/v1/predict", json={"order": SAMPLE_ORDER})
+        response = client.post("/api/v1/predict", json={"order": API_SAMPLE_ORDER})
         self.assertEqual(response.status_code, 503)
 
 

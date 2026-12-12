@@ -7,11 +7,15 @@ import math
 
 import joblib
 import pandas as pd
+try:  # supports both `python src/predict.py` and `import src.predict`
+    from src.pincode_features import model_median_pincode_rate, normalize_pincode
+except ImportError:
+    from pincode_features import model_median_pincode_rate, normalize_pincode
 
 ROOT = Path(__file__).resolve().parents[1]
 SAMPLE_ORDER = {
     "payment_method": "COD", "order_amount_inr": 1499.0,
-    "pincode_rto_rate": 0.18, "customer_past_orders": 1,
+    "pincode": "560001", "customer_past_orders": 1,
     "customer_past_rto": 0, "address_length": 72,
     "has_house_or_flat_num": 1, "is_vague_landmark": 0,
     "city_pincode_mismatch": 0, "order_hour": 14,
@@ -56,15 +60,27 @@ def validate_order(order, config):
 def predict_order(order):
     """Return an estimated RTO score and its threshold-based routing decision."""
     config = json.loads((ROOT / "models" / "decision_config.json").read_text())
-    validate_order(order, config)
+    api_features = ["pincode" if feature == "pincode_rto_rate" else feature
+                    for feature in config["features"]]
+    missing, extra = sorted(set(api_features) - set(order)), sorted(set(order) - set(api_features))
+    if missing or extra:
+        raise ValueError("Feature mismatch; missing={}, unexpected={}".format(missing, extra))
+    normalize_pincode(order["pincode"])
     model = joblib.load(ROOT / "models" / (config["model_name"] + ".joblib"))
-    row = pd.DataFrame([{feature: order[feature] for feature in config["features"]}],
+    rate = model_median_pincode_rate(model, config["numerical_features"])
+    model_order = dict(order)
+    model_order.pop("pincode")
+    model_order["pincode_rto_rate"] = rate
+    validate_order(model_order, config)
+    row = pd.DataFrame([{feature: model_order[feature] for feature in config["features"]}],
                        columns=config["features"])
     probability = float(model.predict_proba(row)[0, 1])
     threshold = float(config["threshold"])
     return {
         "rto_probability": probability,
         "score_label": "estimated model score; synthetic V1 training data",
+        "pincode_rto_rate_used": rate,
+        "pincode_rate_source": "synthetic_model_median_fallback",
         "threshold": threshold,
         "decision": "MANUAL_REVIEW" if probability >= threshold else "APPROVE",
         "model_name": config["model_name"], "model_version": config["model_version"],

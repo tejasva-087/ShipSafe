@@ -20,12 +20,14 @@ from sklearn.metrics import (accuracy_score, average_precision_score, brier_scor
 from sklearn.model_selection import train_test_split
 
 from src.check_data import FEATURES, TARGET, validate_dataset
+from src.pincode_features import derive_past_only_rates
 from src.train import make_pipeline, threshold_metrics, MAX_MANUAL_REVIEW_RATE, RANDOM_STATE
 
 MIN_ROWS = 300
 MAX_ROWS = 50_000
 MIN_CLASS_ROWS = 30
 OPTIONAL_TIME_COLUMN = "order_timestamp"
+LABEL_AVAILABLE_COLUMN = "rto_resolved_at"
 THRESHOLDS = [round(float(value), 2) for value in np.arange(0.05, 0.751, 0.01)]
 BUSINESS_ID_PATTERN = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 
@@ -78,17 +80,33 @@ def train_business_model(df, business_id, csv_bytes, model_root):
     if not MIN_ROWS <= len(df) <= MAX_ROWS:
         raise ValueError("CSV must contain between {} and {} rows.".format(MIN_ROWS, MAX_ROWS))
     allowed_columns = set(FEATURES + [TARGET])
-    has_timestamp = OPTIONAL_TIME_COLUMN in df.columns
-    if set(df.columns) != allowed_columns and set(df.columns) != allowed_columns | {OPTIONAL_TIME_COLUMN}:
-        raise ValueError("CSV columns must match the 10 model features and is_rto; optional order_timestamp is allowed for chronological validation.")
-    if has_timestamp:
+    raw_pin_mode = "pincode" in df.columns
+    if raw_pin_mode:
+        expected_raw_columns = (allowed_columns - {"pincode_rto_rate"}) | {
+            "pincode", OPTIONAL_TIME_COLUMN, LABEL_AVAILABLE_COLUMN}
+        if set(df.columns) != expected_raw_columns:
+            raise ValueError("For automatic PIN-rate calculation, CSV must contain all model fields except pincode_rto_rate, plus pincode, order_timestamp, and rto_resolved_at.")
+        rates, pincode_history = derive_past_only_rates(df)
+        model_frame = df.drop(columns=["pincode", OPTIONAL_TIME_COLUMN,
+                                       LABEL_AVAILABLE_COLUMN]).copy()
+        model_frame["pincode_rto_rate"] = rates
+        has_timestamp = True
         timestamps = pd.to_datetime(df[OPTIONAL_TIME_COLUMN], errors="coerce", utc=True)
-        if timestamps.isna().any():
-            raise ValueError("order_timestamp contains missing or invalid timestamps.")
     else:
-        timestamps = None
-    model_frame = df[FEATURES + [TARGET]]
-    errors = validate_dataset(model_frame)
+        pincode_history = None
+        has_timestamp = OPTIONAL_TIME_COLUMN in df.columns
+        allowed_input_columns = allowed_columns | ({OPTIONAL_TIME_COLUMN} if has_timestamp else set())
+        if set(df.columns) != allowed_input_columns:
+            raise ValueError("CSV columns must match the 10 model features and is_rto; optional order_timestamp is allowed for chronological validation.")
+        if has_timestamp:
+            timestamps = pd.to_datetime(df[OPTIONAL_TIME_COLUMN], errors="coerce", utc=True)
+            if timestamps.isna().any():
+                raise ValueError("order_timestamp contains missing or invalid timestamps.")
+        else:
+            timestamps = None
+        model_frame = df[FEATURES + [TARGET]]
+    errors = validate_dataset(
+        model_frame, allow_missing={"pincode_rto_rate"} if raw_pin_mode else ())
     if errors:
         raise ValueError("CSV failed schema or data validation: {}".format(errors[:5]))
     class_counts = df[TARGET].value_counts()
@@ -186,6 +204,10 @@ def train_business_model(df, business_id, csv_bytes, model_root):
         "dataset_rows": int(len(df)),
         "dataset_sha256": csv_digest,
         "evaluation_split": split_method,
+        "pincode_rate_feature": {
+            "source": "labels resolved before each order" if pincode_history else "CSV supplied feature; no per-PIN lookup available",
+            "history": pincode_history,
+        },
         "selection_basis": "Maximize validation recall subject to manual review <= 35%; ties prefer precision then PR-AUC.",
         "validation_results": validation_results,
         "test_metrics": test_metrics,

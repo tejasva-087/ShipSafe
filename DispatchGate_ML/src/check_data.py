@@ -21,8 +21,9 @@ BINARY = ["has_house_or_flat_num", "is_vague_landmark", "city_pincode_mismatch",
 INTEGER = ["customer_past_orders", "customer_past_rto", "address_length", "order_hour"]
 
 
-def validate_dataset(df):
+def validate_dataset(df, allow_missing=()):
     errors = []
+    allow_missing = set(allow_missing)
     expected = set(FEATURES + [TARGET])
     if set(df.columns) != expected:
         errors.append({"check": "columns", "message": "Unexpected or missing columns.",
@@ -30,9 +31,11 @@ def validate_dataset(df):
     if not expected.issubset(df.columns):
         return errors
 
-    if df.isna().any().any():
+    missing_counts = df.isna().sum()
+    missing_counts = missing_counts[(missing_counts > 0) & ~missing_counts.index.isin(allow_missing)]
+    if len(missing_counts):
         errors.append({"check": "missing_values", "message": "Missing values found.",
-                       "counts": df.isna().sum()[df.isna().sum() > 0].to_dict()})
+                       "counts": missing_counts.to_dict()})
     if df.duplicated().any():
         errors.append({"check": "duplicate_rows", "message": "Exact duplicate rows found.",
                        "count": int(df.duplicated().sum())})
@@ -44,6 +47,8 @@ def validate_dataset(df):
     for col in numeric:
         values = pd.to_numeric(df[col], errors="coerce").to_numpy(dtype=float)
         invalid = ~np.isfinite(values)
+        if col in allow_missing:
+            invalid &= ~np.isnan(values)
         if invalid.any():
             errors.append({"check": "finite_values", "column": col,
                            "message": "Non-numeric or infinite values found.",
@@ -67,6 +72,8 @@ def validate_dataset(df):
     for col, (low, high) in bounds.items():
         values = pd.to_numeric(df[col], errors="coerce")
         invalid = (values < low) if high is None else ((values < low) | (values > high))
+        if col not in allow_missing:
+            invalid |= values.isna()
         if invalid.fillna(True).any():
             errors.append({"check": "domain_bounds", "column": col,
                            "message": "Values outside allowed domain.",
