@@ -9,18 +9,18 @@ import {
   Search,
 } from "lucide-react";
 
-const DEFAULT_FORM = {
-  external_order_id: "ORD-91001",
-  payment_method: "COD",
-  order_amount_inr: 1499,
-  pincode: "560001",
-  customer_past_orders: 1,
-  customer_past_rto: 0,
-  address_length: 72,
-  has_house_or_flat_num: 1,
-  is_vague_landmark: 0,
-  city_pincode_mismatch: 0,
-  order_hour: 14,
+const EMPTY_FORM = {
+  external_order_id: "",
+  payment_method: "",
+  order_amount_inr: "",
+  pincode: "",
+  customer_past_orders: "",
+  customer_past_rto: "",
+  address_length: "",
+  has_house_or_flat_num: "",
+  is_vague_landmark: "",
+  city_pincode_mismatch: "",
+  order_hour: "",
 };
 
 function formatScorePercent(score) {
@@ -38,7 +38,7 @@ export default function DashboardHomePage() {
 
   const [filterStatus, setFilterStatus] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
-  const [form, setForm] = useState(DEFAULT_FORM);
+  const [form, setForm] = useState(EMPTY_FORM);
 
   const loadOrders = useCallback(async () => {
     setLoading(true);
@@ -106,14 +106,7 @@ export default function DashboardHomePage() {
       }
 
       setLatestVerdict(data.verdict || null);
-      setForm((prev) => {
-        const nextNum =
-          Number((prev.external_order_id || "").replace(/\D+/g, "")) || 91001;
-        return {
-          ...prev,
-          external_order_id: `ORD-${nextNum + 1}`,
-        };
-      });
+      setForm(EMPTY_FORM);
     } catch (err) {
       setErrorMsg(err.message || "Error creating order");
     } finally {
@@ -233,6 +226,7 @@ export default function DashboardHomePage() {
                 onChange={(e) =>
                   handleFieldChange("external_order_id", e.target.value)
                 }
+                placeholder="eg: ORD-91001"
                 className="mt-1 w-full rounded-lg border border-border bg-surface-muted px-3 py-2 font-mono text-xs text-text focus:border-primary focus:outline-none"
               />
             </div>
@@ -242,12 +236,14 @@ export default function DashboardHomePage() {
                 payment_method
               </label>
               <select
+                required
                 value={form.payment_method}
                 onChange={(e) =>
                   handleFieldChange("payment_method", e.target.value)
                 }
                 className="mt-1 w-full rounded-lg border border-border bg-surface-muted px-3 py-2 font-mono text-xs text-text focus:border-primary focus:outline-none"
               >
+                <option value="">Select method</option>
                 <option value="COD">COD</option>
                 <option value="PREPAID">PREPAID</option>
               </select>
@@ -270,6 +266,7 @@ export default function DashboardHomePage() {
                     "number",
                   )
                 }
+                placeholder="eg: 1499"
                 className="mt-1 w-full rounded-lg border border-border bg-surface-muted px-3 py-2 font-mono text-xs text-text focus:border-primary focus:outline-none"
               />
             </div>
@@ -285,7 +282,7 @@ export default function DashboardHomePage() {
                 required
                 value={form.pincode}
                 onChange={(e) => handleFieldChange("pincode", e.target.value)}
-                placeholder="560001"
+                placeholder="eg: 560001"
                 className="mt-1 w-full rounded-lg border border-border bg-surface-muted px-3 py-2 font-mono text-xs text-text focus:border-primary focus:outline-none"
               />
             </div>
@@ -306,6 +303,7 @@ export default function DashboardHomePage() {
                     "number",
                   )
                 }
+                placeholder="eg: 3"
                 className="mt-1 w-full rounded-lg border border-border bg-surface-muted px-3 py-2 font-mono text-xs text-text focus:border-primary focus:outline-none"
               />
             </div>
@@ -326,6 +324,7 @@ export default function DashboardHomePage() {
                     "number",
                   )
                 }
+                placeholder="eg: 1"
                 className="mt-1 w-full rounded-lg border border-border bg-surface-muted px-3 py-2 font-mono text-xs text-text focus:border-primary focus:outline-none"
               />
             </div>
@@ -342,6 +341,7 @@ export default function DashboardHomePage() {
                 onChange={(e) =>
                   handleFieldChange("address_length", e.target.value, "number")
                 }
+                placeholder="eg: 72"
                 className="mt-1 w-full rounded-lg border border-border bg-surface-muted px-3 py-2 font-mono text-xs text-text focus:border-primary focus:outline-none"
               />
             </div>
@@ -359,6 +359,7 @@ export default function DashboardHomePage() {
                 onChange={(e) =>
                   handleFieldChange("order_hour", e.target.value, "number")
                 }
+                placeholder="eg: 14"
                 className="mt-1 w-full rounded-lg border border-border bg-surface-muted px-3 py-2 font-mono text-xs text-text focus:border-primary focus:outline-none"
               />
             </div>
@@ -368,6 +369,7 @@ export default function DashboardHomePage() {
                 has_house_or_flat_num (0/1)
               </label>
               <select
+                required
                 value={form.has_house_or_flat_num}
                 onChange={(e) =>
                   handleFieldChange(
@@ -378,6 +380,7 @@ export default function DashboardHomePage() {
                 }
                 className="mt-1 w-full rounded-lg border border-border bg-surface-muted px-3 py-2 font-mono text-xs text-text focus:border-primary focus:outline-none"
               >
+                <option value="">Select (0/1)</option>
                 <option value={1}>1 (Yes)</option>
                 <option value={0}>0 (No)</option>
               </select>
@@ -388,6 +391,7 @@ export default function DashboardHomePage() {
                 is_vague_landmark (0/1)
               </label>
               <select
+                required
                 value={form.is_vague_landmark}
                 onChange={(e) =>
                   handleFieldChange(
@@ -398,6 +402,7 @@ export default function DashboardHomePage() {
                 }
                 className="mt-1 w-full rounded-lg border border-border bg-surface-muted px-3 py-2 font-mono text-xs text-text focus:border-primary focus:outline-none"
               >
+                <option value="">Select (0/1)</option>
                 <option value={0}>0 (No)</option>
                 <option value={1}>1 (Yes)</option>
               </select>
@@ -408,6 +413,7 @@ export default function DashboardHomePage() {
                 city_pincode_mismatch (0/1)
               </label>
               <select
+                required
                 value={form.city_pincode_mismatch}
                 onChange={(e) =>
                   handleFieldChange(
@@ -418,6 +424,7 @@ export default function DashboardHomePage() {
                 }
                 className="mt-1 w-full rounded-lg border border-border bg-surface-muted px-3 py-2 font-mono text-xs text-text focus:border-primary focus:outline-none"
               >
+                <option value="">Select (0/1)</option>
                 <option value={0}>0 (No)</option>
                 <option value={1}>1 (Yes)</option>
               </select>

@@ -11,7 +11,6 @@ import {
   AlertTriangle,
   CheckCircle2,
   Code2,
-  Layers,
   Database,
   Sparkles,
   Menu,
@@ -20,6 +19,9 @@ import {
   Activity,
   FileSpreadsheet,
   ChevronRight,
+  Layers,
+  Webhook,
+  ShoppingBag,
 } from "lucide-react";
 import Link from "next/link";
 
@@ -28,19 +30,21 @@ const SAMPLE_SCENARIOS = {
     label: "High-Risk COD",
     badge: "is_high_risk: true",
     request: {
-      order_id: "ORD-10492",
+      external_order_id: "ORD-10492",
       payment_method: "COD",
-      amount_inr: 4299,
-      address: "Near main bus stand",
-      city: "Noida",
-      state: "Uttar Pradesh",
+      order_amount_inr: 4299,
       pincode: "201301",
       customer_past_orders: 1,
       customer_past_rto: 1,
+      address_length: 20,
+      has_house_or_flat_num: 0,
+      is_vague_landmark: 1,
+      city_pincode_mismatch: 0,
+      order_hour: 14,
     },
     response: {
       order_id: "ORD-10492",
-      risk_score: 88,
+      risk_score: 0.88,
       risk_level: "high",
       is_high_risk: true,
       reasons: [
@@ -55,19 +59,21 @@ const SAMPLE_SCENARIOS = {
     label: "Medium COD",
     badge: "is_high_risk: false",
     request: {
-      order_id: "ORD-10493",
+      external_order_id: "ORD-10493",
       payment_method: "COD",
-      amount_inr: 1850,
-      address: "Flat 402, Shanti Residency, MG Road",
-      city: "Indore",
-      state: "Madhya Pradesh",
+      order_amount_inr: 1850,
       pincode: "452001",
       customer_past_orders: 0,
       customer_past_rto: 0,
+      address_length: 36,
+      has_house_or_flat_num: 1,
+      is_vague_landmark: 0,
+      city_pincode_mismatch: 0,
+      order_hour: 11,
     },
     response: {
       order_id: "ORD-10493",
-      risk_score: 46,
+      risk_score: 0.46,
       risk_level: "medium",
       is_high_risk: false,
       reasons: ["COD_PAYMENT_METHOD", "FIRST_TIME_BUYER"],
@@ -77,19 +83,21 @@ const SAMPLE_SCENARIOS = {
     label: "Prepaid Safe",
     badge: "is_high_risk: false",
     request: {
-      order_id: "ORD-10494",
+      external_order_id: "ORD-10494",
       payment_method: "PREPAID",
-      amount_inr: 2499,
-      address: "B-14, Sector 62, Electronic City",
-      city: "Noida",
-      state: "Uttar Pradesh",
+      order_amount_inr: 2499,
       pincode: "201309",
       customer_past_orders: 4,
       customer_past_rto: 0,
+      address_length: 34,
+      has_house_or_flat_num: 1,
+      is_vague_landmark: 0,
+      city_pincode_mismatch: 0,
+      order_hour: 16,
     },
     response: {
       order_id: "ORD-10494",
-      risk_score: 12,
+      risk_score: 0.12,
       risk_level: "low",
       is_high_risk: false,
       reasons: ["PREPAID_VERIFIED", "COMPLETE_ADDRESS", "CLEAN_BUYER_HISTORY"],
@@ -97,23 +105,51 @@ const SAMPLE_SCENARIOS = {
   },
 };
 
-const CODE_SNIPPET = `const res = await fetch("https://api.dispatchgate.in/v1/risk/evaluate", {
+const ORDER_ENDPOINTS = [
+  {
+    method: "POST",
+    path: "/api/orders",
+    title: "Create & Score Order",
+    summary:
+      "Evaluates a 10-feature order payload via the ML model, persists the order and verdict, and returns HTTP 201.",
+  },
+  {
+    method: "GET",
+    path: "/api/orders",
+    title: "List All Orders",
+    summary:
+      "Fetches up to 100 saved orders and their RTO risk scores, levels, and reason tags for the authenticated account.",
+  },
+];
+
+const CODE_SNIPPET = `// 1. Create & score an order
+const createRes = await fetch("/api/orders", {
   method: "POST",
   headers: {
     "Authorization": "Bearer dg_live_98a7f4c2e10b...",
     "Content-Type": "application/json"
   },
   body: JSON.stringify({
-    order_id: "ORD-10492",
+    external_order_id: "ORD-10492",
     payment_method: "COD",
-    amount_inr: 4299,
-    address: "Near main bus stand",
+    order_amount_inr: 4299,
     pincode: "201301",
-    customer_past_rto: 1
+    customer_past_orders: 1,
+    customer_past_rto: 1,
+    address_length: 20,
+    has_house_or_flat_num: 0,
+    is_vague_landmark: 1,
+    city_pincode_mismatch: 0,
+    order_hour: 14
   })
 });
+const { verdict } = await createRes.json();
 
-const { is_high_risk, risk_score, reasons } = await res.json();`;
+// 2. Get all saved orders
+const listRes = await fetch("/api/orders", {
+  headers: { "Authorization": "Bearer dg_live_98a7f4c2e10b..." }
+});
+const { orders } = await listRes.json();`;
 
 function Reveal({ children, delay = 0, className = "" }) {
   const [visible, setVisible] = useState(false);
@@ -146,7 +182,7 @@ function Reveal({ children, delay = 0, className = "" }) {
   );
 }
 
-export default function LandingPage({ onNavigateAuth }) {
+export default function LandingPage() {
   const [selectedScenario, setSelectedScenario] = useState("highRisk");
   const [animatedScore, setAnimatedScore] = useState(88);
   const [isScoring, setIsScoring] = useState(false);
@@ -156,6 +192,8 @@ export default function LandingPage({ onNavigateAuth }) {
   const currentData = SAMPLE_SCENARIOS[selectedScenario];
   const { risk_level, risk_score, is_high_risk, reasons } =
     currentData.response;
+
+  const targetPercent = Math.round(risk_score * 100);
 
   const handleScenarioChange = (key) => {
     if (key === selectedScenario) return;
@@ -167,7 +205,7 @@ export default function LandingPage({ onNavigateAuth }) {
   useEffect(() => {
     let frame;
     const start = animatedScore;
-    const end = risk_score;
+    const end = targetPercent;
     const duration = 350;
     const startTime = performance.now();
 
@@ -180,7 +218,7 @@ export default function LandingPage({ onNavigateAuth }) {
 
     frame = requestAnimationFrame(animate);
     return () => cancelAnimationFrame(frame);
-  }, [risk_score]);
+  }, [targetPercent]);
 
   const handleCopyCode = () => {
     navigator.clipboard.writeText(CODE_SNIPPET);
@@ -241,7 +279,7 @@ export default function LandingPage({ onNavigateAuth }) {
 
       {/* Floating Glass Navbar */}
       <header className="sticky top-0 z-40 border-b border-border/80 bg-surface/80 backdrop-blur-xl">
-        <div className="mx-auto flex h-15 max-w-6xl items-center justify-between px-4 sm:px-6 lg:px-8">
+        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4 sm:px-6 lg:px-8">
           <a href="#" className="group flex items-center gap-2.5">
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-white transition-transform duration-300 group-hover:scale-105">
               <ShieldCheck className="h-4 w-4" />
@@ -256,7 +294,7 @@ export default function LandingPage({ onNavigateAuth }) {
               Workflow
             </a>
             <a href="#api" className="transition hover:text-text">
-              API
+              Orders API
             </a>
             <a href="#calibration" className="transition hover:text-text">
               CSV Calibration
@@ -274,7 +312,7 @@ export default function LandingPage({ onNavigateAuth }) {
               Sign In
             </Link>
             <Link
-              href="signup"
+              href="/signup"
               className="group inline-flex items-center gap-1.5 rounded-lg bg-primary px-3.5 py-1.5 text-xs font-semibold text-white transition-all hover:bg-primary-hover focus:outline-none focus:ring-2 focus:ring-focus-ring"
             >
               Get API Key
@@ -283,6 +321,7 @@ export default function LandingPage({ onNavigateAuth }) {
           </div>
 
           <button
+            type="button"
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
             className="rounded-lg border border-border p-1.5 text-text-muted hover:text-text md:hidden"
             aria-label="Menu"
@@ -302,7 +341,7 @@ export default function LandingPage({ onNavigateAuth }) {
                 Workflow
               </a>
               <a href="#api" onClick={() => setMobileMenuOpen(false)}>
-                API
+                Orders API
               </a>
               <a href="#calibration" onClick={() => setMobileMenuOpen(false)}>
                 CSV Calibration
@@ -312,13 +351,13 @@ export default function LandingPage({ onNavigateAuth }) {
               </a>
               <div className="mt-2 flex gap-2 border-t border-border pt-3">
                 <Link
-                  href="signin"
+                  href="/signin"
                   className="flex-1 rounded-lg border border-border py-2 text-center font-medium text-text"
                 >
                   Sign In
                 </Link>
                 <Link
-                  herf="signup"
+                  href="/signup"
                   className="flex-1 rounded-lg bg-primary py-2 text-center font-semibold text-white"
                 >
                   Get API Key
@@ -352,17 +391,20 @@ export default function LandingPage({ onNavigateAuth }) {
               </h1>
 
               <p className="mt-4 max-w-lg text-sm leading-relaxed text-text-muted sm:text-base">
-                Hit one REST endpoint to score Return-to-Origin risk in{" "}
-                <span className="font-mono text-xs font-semibold text-text">
-                  &lt;80ms
-                </span>
-                . Upload past order CSVs to calibrate scoring to your store—you
-                keep 100% control of shipping.
+                Create and score orders via{" "}
+                <code className="font-mono text-xs font-semibold text-text">
+                  POST /api/orders
+                </code>{" "}
+                and retrieve stored verdicts with{" "}
+                <code className="font-mono text-xs font-semibold text-text">
+                  GET /api/orders
+                </code>
+                . You keep 100% control of shipping decisions.
               </p>
 
               <div className="mt-7 flex flex-wrap items-center gap-3">
                 <Link
-                  href="signup"
+                  href="/signup"
                   className="group inline-flex items-center gap-2 rounded-lg bg-primary px-5 py-2.5 text-xs font-semibold text-white shadow-xs transition-all hover:bg-primary-hover hover:shadow-md focus:outline-none focus:ring-2 focus:ring-focus-ring sm:text-sm"
                 >
                   Generate API Key
@@ -373,7 +415,7 @@ export default function LandingPage({ onNavigateAuth }) {
                   className="inline-flex items-center gap-2 rounded-lg border border-border bg-surface-muted/70 px-4 py-2.5 text-xs font-semibold text-text transition hover:border-brand-400/60 hover:bg-surface sm:text-sm"
                 >
                   <Terminal className="h-4 w-4 text-primary" />
-                  View Endpoint
+                  Orders Endpoints
                 </a>
               </div>
 
@@ -399,24 +441,22 @@ export default function LandingPage({ onNavigateAuth }) {
               <div
                 className={`animate-float-slow relative overflow-hidden rounded-2xl border border-ink-800 bg-ink-950 text-ink-50 transition-shadow duration-500 ${riskAccent.glow}`}
               >
-                {/* Animated Top Scan Beam */}
                 <div className="relative h-[2px] w-full overflow-hidden bg-ink-900">
                   <div className="animate-scanline h-full w-1/3 bg-gradient-to-r from-transparent via-brand-400 to-transparent" />
                 </div>
 
-                {/* Terminal Header */}
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-ink-800/90 bg-ink-900/80 px-4 py-2.5">
                   <div className="flex items-center gap-2">
                     <span className="h-2 w-2 rounded-full bg-ink-600" />
                     <span className="font-mono text-[11px] text-ink-400">
-                      POST /v1/risk/evaluate
+                      POST /api/orders
                     </span>
                   </div>
 
-                  {/* Interactive Pill Switcher */}
                   <div className="flex items-center gap-1 rounded-lg border border-ink-800 bg-ink-950 p-0.5">
                     {Object.entries(SAMPLE_SCENARIOS).map(([key, item]) => (
                       <button
+                        type="button"
                         key={key}
                         onClick={() => handleScenarioChange(key)}
                         className={`rounded-md px-2.5 py-1 text-[11px] font-medium transition-all duration-200 ${
@@ -431,34 +471,30 @@ export default function LandingPage({ onNavigateAuth }) {
                   </div>
                 </div>
 
-                {/* Split Payload & Live Verdict */}
                 <div
                   className={`grid divide-y divide-ink-800/90 transition-opacity duration-200 sm:grid-cols-2 sm:divide-x sm:divide-y-0 ${
                     isScoring ? "opacity-50" : "opacity-100"
                   }`}
                 >
-                  {/* Request JSON */}
                   <div className="p-4">
                     <div className="mb-2 flex items-center justify-between font-mono text-[10px] uppercase tracking-wider text-ink-400">
                       <span>Order Input</span>
                       <span className="text-brand-400">JSON</span>
                     </div>
-                    <pre className="overflow-x-auto font-mono text-[11.5px] leading-relaxed text-ink-300">
+                    <pre className="overflow-hidden whitespace-pre-wrap break-words font-mono text-[11px] leading-relaxed text-ink-300">
                       {JSON.stringify(currentData.request, null, 2)}
                     </pre>
                   </div>
 
-                  {/* Live Verdict Output */}
                   <div className="flex flex-col justify-between bg-ink-900/30 p-4">
                     <div>
                       <div className="mb-3 flex items-center justify-between font-mono text-[10px] uppercase tracking-wider text-ink-400">
                         <span>Risk Verdict</span>
                         <span className="flex items-center gap-1 text-risk-low-500">
-                          <Activity className="h-3 w-3" /> 38ms
+                          <Activity className="h-3 w-3" /> 201 Created
                         </span>
                       </div>
 
-                      {/* Score Meter Card */}
                       <div className="rounded-xl border border-ink-800 bg-ink-900/90 p-3.5">
                         <div className="flex items-center justify-between">
                           <span className="font-mono text-[11px] text-ink-400">
@@ -481,14 +517,13 @@ export default function LandingPage({ onNavigateAuth }) {
                             risk_score
                           </span>
                           <span className="font-mono text-2xl font-bold tracking-tight text-white">
-                            {animatedScore}
-                            <span className="text-xs font-normal text-ink-500">
-                              /100
+                            {risk_score}
+                            <span className="ml-1.5 text-xs font-normal text-ink-400">
+                              ({animatedScore}%)
                             </span>
                           </span>
                         </div>
 
-                        {/* Animated Progress Gauge */}
                         <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-ink-800">
                           <div
                             style={{ width: `${animatedScore}%` }}
@@ -497,7 +532,6 @@ export default function LandingPage({ onNavigateAuth }) {
                         </div>
                       </div>
 
-                      {/* Reason Chips */}
                       <div className="mt-3.5">
                         <span className="font-mono text-[10px] uppercase tracking-wider text-ink-500">
                           reasons
@@ -540,8 +574,8 @@ export default function LandingPage({ onNavigateAuth }) {
                 </h2>
               </div>
               <p className="max-w-md text-xs leading-relaxed text-text-muted sm:text-sm">
-                No warehouse lock-in or label takeover. Plug into checkout or
-                order creation and act on the verdict your way.
+                No warehouse lock-in or label takeover. Plug into order creation
+                and act on the verdict your way.
               </p>
             </div>
           </Reveal>
@@ -551,20 +585,20 @@ export default function LandingPage({ onNavigateAuth }) {
               {
                 num: "01",
                 icon: Code2,
-                title: "POST Order Payload",
-                desc: "Send payment method, INR value, address, PIN code, and buyer history to POST /v1/risk/evaluate.",
+                title: "POST /api/orders",
+                desc: "Send payment method, INR amount, pincode, buyer history, and address signals to create and score an order.",
               },
               {
                 num: "02",
                 icon: Database,
-                title: "Score With Calibrated Rules",
-                desc: "Checks PIN-to-city match, vague landmarks, and risk weights tuned from your historical CSV uploads.",
+                title: "Score & Store Verdict",
+                desc: "Evaluates risk via the ML model (falling back to the shared model if no business model is trained yet) and saves the order.",
               },
               {
                 num: "03",
                 icon: ShieldCheck,
-                title: "Receive is_high_risk Verdict",
-                desc: "Get back true/false, a 0–100 score, and reason tags so your system can flag or verify risky COD orders.",
+                title: "GET /api/orders",
+                desc: "Retrieve saved orders, risk scores, risk levels, and reason tags anytime from your dashboard or backend.",
               },
             ].map((step, idx) => {
               const Icon = step.icon;
@@ -593,21 +627,21 @@ export default function LandingPage({ onNavigateAuth }) {
         </div>
       </section>
 
-      {/* Minimal API + CSV Calibration Split */}
+      {/* Orders API Endpoints + Code Split */}
       <section
         id="api"
         className="border-t border-border/70 bg-surface-muted/40 py-20"
       >
         <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-          <div className="grid items-center gap-10 lg:grid-cols-12">
-            {/* Code Block */}
+          <div className="grid items-start gap-10 lg:grid-cols-12">
             <Reveal className="lg:col-span-7">
               <div className="overflow-hidden rounded-xl border border-ink-800 bg-ink-950 text-ink-50">
                 <div className="flex items-center justify-between border-b border-ink-800 bg-ink-900/90 px-4 py-2.5">
                   <span className="font-mono text-xs text-ink-300">
-                    evaluateRisk.js
+                    ordersClient.js
                   </span>
                   <button
+                    type="button"
                     onClick={handleCopyCode}
                     className="inline-flex items-center gap-1.5 rounded-md border border-ink-700 bg-ink-800/80 px-2.5 py-1 text-[11px] font-medium text-ink-200 transition hover:bg-ink-700"
                   >
@@ -624,37 +658,43 @@ export default function LandingPage({ onNavigateAuth }) {
                     )}
                   </button>
                 </div>
-                <pre className="overflow-x-auto p-5 font-mono text-xs leading-relaxed text-ink-200">
+                <pre className="overflow-hidden whitespace-pre-wrap break-words p-5 font-mono text-xs leading-relaxed text-ink-200">
                   {CODE_SNIPPET}
                 </pre>
               </div>
             </Reveal>
 
-            {/* Right API Highlights */}
             <Reveal delay={100} className="lg:col-span-5">
               <span className="font-mono text-xs font-semibold uppercase tracking-wider text-primary">
-                Developer API
+                Orders API Endpoints
               </span>
               <h2 className="mt-1.5 text-2xl font-bold tracking-tight text-text sm:text-3xl">
-                Drop into any checkout in minutes
+                Create and fetch orders cleanly
               </h2>
               <p className="mt-3 text-xs leading-relaxed text-text-muted sm:text-sm">
-                Clean JSON responses designed for instant integration without
-                touching your shipping aggregator or warehouse ops.
+                Authenticate with a session cookie or a{" "}
+                <code className="font-mono text-text">Bearer dg_live_...</code>{" "}
+                API key.
               </p>
 
-              <div className="mt-6 space-y-3">
-                {[
-                  "Returns boolean is_high_risk + 0–100 risk_score",
-                  "Flags vague Indian addresses & PIN mismatches",
-                  "Sub-80ms response latency with scoped API keys",
-                ].map((point) => (
+              <div className="mt-5 space-y-3">
+                {ORDER_ENDPOINTS.map((ep) => (
                   <div
-                    key={point}
-                    className="flex items-center gap-2.5 rounded-lg border border-border/80 bg-surface px-3.5 py-2.5 text-xs font-medium text-text"
+                    key={ep.path + ep.method}
+                    className="rounded-xl border border-border/80 bg-surface p-4"
                   >
-                    <ChevronRight className="h-3.5 w-3.5 shrink-0 text-primary" />
-                    <span>{point}</span>
+                    <div className="flex items-center gap-2 font-mono text-xs">
+                      <span className="rounded bg-brand-50 px-2 py-0.5 font-bold text-primary dark:bg-brand-950">
+                        {ep.method}
+                      </span>
+                      <span className="font-semibold text-text">{ep.path}</span>
+                    </div>
+                    <div className="mt-1.5 text-xs font-semibold text-text">
+                      {ep.title}
+                    </div>
+                    <p className="mt-1 text-xs leading-relaxed text-text-muted">
+                      {ep.summary}
+                    </p>
                   </div>
                 ))}
               </div>
@@ -676,11 +716,10 @@ export default function LandingPage({ onNavigateAuth }) {
                 Train on your past orders via CSV upload
               </h2>
               <p className="mt-3 text-xs leading-relaxed text-text-muted sm:text-sm">
-                Upload a CSV of historical orders with their final outcomes (
-                <code className="font-mono text-text">delivered</code> vs.{" "}
-                <code className="font-mono text-text">rto</code>). DispatchGate
-                tunes PIN risk rates and COD order thresholds specifically for
-                your catalog.
+                Upload a CSV of historical orders with{" "}
+                <code className="font-mono text-text">is_rto</code> labels via{" "}
+                <code className="font-mono text-text">/api/calibration</code> to
+                register a business-specific model.
               </p>
             </Reveal>
 
@@ -709,10 +748,10 @@ export default function LandingPage({ onNavigateAuth }) {
                   <table className="w-full text-left font-mono text-xs">
                     <thead className="border-b border-border bg-surface-muted text-[11px] text-text-muted">
                       <tr>
-                        <th className="px-3 py-2">payment</th>
-                        <th className="px-3 py-2">amount_inr</th>
+                        <th className="px-3 py-2">payment_method</th>
+                        <th className="px-3 py-2">order_amount_inr</th>
                         <th className="px-3 py-2">pincode</th>
-                        <th className="px-3 py-2">outcome</th>
+                        <th className="px-3 py-2">is_rto</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-border text-text">
@@ -721,7 +760,7 @@ export default function LandingPage({ onNavigateAuth }) {
                         <td className="px-3 py-2">3899</td>
                         <td className="px-3 py-2">201301</td>
                         <td className="px-3 py-2 text-risk-high-700 dark:text-risk-high-500">
-                          rto
+                          1
                         </td>
                       </tr>
                       <tr className="transition hover:bg-surface-muted/50">
@@ -729,7 +768,7 @@ export default function LandingPage({ onNavigateAuth }) {
                         <td className="px-3 py-2">1450</td>
                         <td className="px-3 py-2">560038</td>
                         <td className="px-3 py-2 text-risk-low-700 dark:text-risk-low-500">
-                          delivered
+                          0
                         </td>
                       </tr>
                       <tr className="transition hover:bg-surface-muted/50">
@@ -737,7 +776,7 @@ export default function LandingPage({ onNavigateAuth }) {
                         <td className="px-3 py-2">2750</td>
                         <td className="px-3 py-2">452001</td>
                         <td className="px-3 py-2 text-risk-high-700 dark:text-risk-high-500">
-                          rto
+                          1
                         </td>
                       </tr>
                     </tbody>
@@ -760,163 +799,95 @@ export default function LandingPage({ onNavigateAuth }) {
               Integrations
             </span>
             <h2 className="mt-1.5 text-2xl font-bold tracking-tight text-text sm:text-3xl">
-              API today, store plugins next
+              Works alongside your existing stack
             </h2>
+            <p className="mt-2 max-w-xl text-xs leading-relaxed text-text-muted sm:text-sm">
+              Score orders via REST API or webhooks before courier handoff, with
+              native storefront connectors on the roadmap.
+            </p>
           </Reveal>
 
-          <div className="mt-8 grid gap-5 md:grid-cols-3">
+          <div className="mt-8 grid gap-4 sm:grid-cols-3">
             {[
               {
-                title: "Custom Storefronts (REST API)",
-                badge: "Live Now",
-                live: true,
-                desc: "Direct REST endpoint & CSV calibration for React, Next.js, Node.js, or custom backends.",
+                icon: Code2,
+                name: "REST JSON API",
+                status: "Live",
+                desc: "Authenticate with bearer API keys from any backend or serverless checkout flow.",
               },
               {
-                title: "Shopify App",
-                badge: "Coming Soon",
-                live: false,
-                desc: "One-click store link to evaluate incoming COD orders and sync past history automatically.",
+                icon: Webhook,
+                name: "Order Webhooks",
+                status: "Live",
+                desc: "Evaluate incoming COD orders right as they land and log risk scores to your database.",
               },
               {
-                title: "WooCommerce & Commerce Apps",
-                badge: "Coming Soon",
-                live: false,
-                desc: "Native plugins that display is_high_risk flags inside your existing order dashboard.",
+                icon: ShoppingBag,
+                name: "Shopify App",
+                status: "Coming soon",
+                desc: "Native store integration for Indian D2C merchants without custom webhook code.",
               },
-            ].map((item, idx) => (
-              <Reveal key={item.title} delay={idx * 80}>
-                <div
-                  className={`h-full rounded-xl border p-5 transition-all duration-300 hover:-translate-y-1 ${
-                    item.live
-                      ? "border-brand-400/70 bg-surface shadow-xs"
-                      : "border-border bg-surface/80"
-                  }`}
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <h3 className="text-sm font-bold text-text">
-                      {item.title}
+            ].map((item, idx) => {
+              const Icon = item.icon;
+              return (
+                <Reveal key={item.name} delay={idx * 80}>
+                  <div className="h-full rounded-xl border border-border bg-surface p-5">
+                    <div className="flex items-center justify-between">
+                      <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-50 text-primary dark:bg-brand-950">
+                        <Icon className="h-4 w-4" />
+                      </div>
+                      <span className="rounded-full border border-border bg-surface-muted px-2.5 py-0.5 font-mono text-[10.5px] font-medium text-text-muted">
+                        {item.status}
+                      </span>
+                    </div>
+                    <h3 className="mt-4 text-sm font-semibold text-text">
+                      {item.name}
                     </h3>
-                    <span
-                      className={`shrink-0 rounded-full px-2.5 py-0.5 font-mono text-[10.5px] font-semibold ${
-                        item.live
-                          ? "bg-risk-low-50 text-risk-low-700 dark:bg-risk-low-500/15 dark:text-risk-low-100"
-                          : "bg-brand-50 text-brand-700 dark:bg-brand-950 dark:text-brand-300"
-                      }`}
-                    >
-                      {item.badge}
-                    </span>
+                    <p className="mt-1.5 text-xs leading-relaxed text-text-muted">
+                      {item.desc}
+                    </p>
                   </div>
-                  <p className="mt-2.5 text-xs leading-relaxed text-text-muted">
-                    {item.desc}
-                  </p>
-                </div>
-              </Reveal>
-            ))}
+                </Reveal>
+              );
+            })}
           </div>
         </div>
       </section>
 
-      {/* Lean Final CTA */}
-      <section className="border-t border-border/70 py-20">
-        <Reveal className="mx-auto max-w-4xl px-4 text-center sm:px-6 lg:px-8">
-          <h2 className="text-2xl font-bold tracking-tight text-text sm:text-3xl">
-            Start scoring COD risk in under 5 minutes
-          </h2>
-          <p className="mx-auto mt-3 max-w-lg text-xs text-text-muted sm:text-sm">
-            Create your workspace, grab a sandbox API key, and upload past CSV
-            records to calibrate your risk endpoint.
-          </p>
-          <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
-            <Link
-              href="signup"
-              className="group inline-flex items-center gap-2 rounded-lg bg-primary px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-primary-hover sm:text-sm"
-            >
-              Create Workspace
-              <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
-            </Link>
-            <Link
-              href="signin"
-              className="rounded-lg border border-border bg-surface px-5 py-2.5 text-xs font-semibold text-text transition hover:bg-surface-muted sm:text-sm"
-            >
-              Sign In
-            </Link>
+      {/* Footer */}
+      <footer className="border-t border-border/80 bg-surface py-10">
+        <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-6 px-4 sm:flex-row sm:items-center sm:px-6 lg:px-8">
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary text-white">
+              <ShieldCheck className="h-3.5 w-3.5" />
+            </div>
+            <div>
+              <div className="text-xs font-bold text-text">DispatchGate</div>
+              <div className="text-[11px] text-text-muted">
+                Advisory COD RTO risk scoring for D2C brands
+              </div>
+            </div>
           </div>
-        </Reveal>
-      </section>
 
-      {/* Minimal Footer */}
-      <footer className="border-t border-border/70 py-8">
-        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 px-4 text-xs text-text-muted sm:flex-row sm:px-6 lg:px-8">
-          <div className="flex items-center gap-2">
-            <ShieldCheck className="h-4 w-4 text-primary" />
-            <span className="font-semibold text-text">DispatchGate</span>
-          </div>
-          <div className="flex items-center gap-6">
-            <a href="#workflow" className="transition hover:text-text">
+          <div className="flex flex-wrap items-center gap-5 text-xs text-text-muted">
+            <a href="#workflow" className="hover:text-text">
               Workflow
             </a>
-            <a href="#api" className="transition hover:text-text">
-              API
+            <a href="#api" className="hover:text-text">
+              Orders API
             </a>
-            <a href="#calibration" className="transition hover:text-text">
+            <a href="#calibration" className="hover:text-text">
               CSV Calibration
             </a>
-            <a href="#integrations" className="transition hover:text-text">
-              Integrations
-            </a>
+            <Link
+              href="/dashboard"
+              className="font-semibold text-primary hover:underline"
+            >
+              Open Dashboard
+            </Link>
           </div>
         </div>
       </footer>
     </div>
   );
 }
-
-// {
-//   "features": [
-//     "payment_method",
-//     "order_amount_inr",
-//     "pincode_rto_rate",
-//     "customer_past_orders",
-//     "customer_past_rto",
-//     "address_length",
-//     "has_house_or_flat_num",
-//     "is_vague_landmark",
-//     "city_pincode_mismatch",
-//     "order_hour"
-//   ],
-//   "target": "is_rto",
-//   "categorical": [
-//     "payment_method"
-//   ],
-//   "numeric": [
-//     "order_amount_inr",
-//     "pincode_rto_rate",
-//     "customer_past_orders",
-//     "customer_past_rto",
-//     "address_length",
-//     "has_house_or_flat_num",
-//     "is_vague_landmark",
-//     "city_pincode_mismatch",
-//     "order_hour"
-//   ],
-//   "domains": {
-//     "payment_method": [
-//       "COD",
-//       "PREPAID"
-//     ],
-//     "pincode_rto_rate": [
-//       0,
-//       1
-//     ],
-//     "order_hour": [
-//       0,
-//       23
-//     ],
-//     "binary_features": [
-//       "has_house_or_flat_num",
-//       "is_vague_landmark",
-//       "city_pincode_mismatch"
-//     ]
-//   }
-// }
