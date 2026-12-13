@@ -1,7 +1,7 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { auth } from "@/app/_lib/auth";
-import DashboardShell from "@/app/_components/DashboardShell";
+import DashboardShell from "./_components/DashboardShell";
 
 export default async function DashboardLayout({ children }) {
   const session = await auth.api.getSession({

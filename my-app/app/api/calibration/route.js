@@ -6,14 +6,39 @@ import { auth } from "@/app/_lib/auth";
 import { db } from "@/app/_lib/db";
 import { csvCalibrations } from "@/app/_schema";
 
-const jsonCalibrationSchema = z.object({
-  fileName: z.string().trim().min(1).max(200),
+const precomputedCalibrationSchema = z.object({
+  fileName: z.string().trim().min(1).max(200).optional(),
   totalRows: z.coerce.number().int().positive(),
   observedRtoRate: z.coerce.number().min(0).max(1),
 });
 
+const rawCsvCalibrationSchema = z.object({
+  fileName: z.string().trim().min(1).max(200).optional(),
+  csv: z.string().trim().min(1),
+});
+
+function splitCsvRow(line) {
+  const values = [];
+  let current = "";
+  let inQuotes = false;
+
+  for (let i = 0; i < line.length; i += 1) {
+    const ch = line[i];
+    if (ch === '"') {
+      inQuotes = !inQuotes;
+    } else if (ch === "," && !inQuotes) {
+      values.push(current.trim());
+      current = "";
+    } else {
+      current += ch;
+    }
+  }
+  values.push(current.trim());
+  return values;
+}
+
 function parseCsvRto(csvText) {
-  const lines = csvText
+  const lines = String(csvText || "")
     .split(/\r?\n/)
     .map((line) => line.trim())
     .filter(Boolean);
@@ -22,7 +47,7 @@ function parseCsvRto(csvText) {
     return { totalRows: 0, observedRtoRate: 0 };
   }
 
-  const headers = lines[0].split(",").map((h) => h.trim().toLowerCase());
+  const headers = splitCsvRow(lines[0]).map((h) => h.trim().toLowerCase());
   const outcomeIdx = headers.findIndex((h) =>
     ["status", "order_status", "outcome", "is_rto", "rto"].includes(h),
   );
@@ -31,7 +56,7 @@ function parseCsvRto(csvText) {
   let rtoCount = 0;
 
   for (const row of dataRows) {
-    const cols = row.split(",").map((c) => c.trim().toLowerCase());
+    const cols = splitCsvRow(row).map((c) => c.trim().toLowerCase());
     const val = outcomeIdx >= 0 ? cols[outcomeIdx] : cols[cols.length - 1];
     if (["rto", "1", "true", "returned", "yes"].includes(val)) {
       rtoCount += 1;
@@ -98,19 +123,37 @@ export async function POST(request) {
     observedRtoRate = parsedCsv.observedRtoRate;
   } else {
     const body = await request.json().catch(() => null);
-    const parsed = jsonCalibrationSchema.safeParse(body);
-    if (!parsed.success) {
-      return NextResponse.json(
-        {
-          error: "Invalid calibration payload",
-          details: parsed.error.flatten(),
-        },
-        { status: 400 },
-      );
+
+    const csvParsed = rawCsvCalibrationSchema.safeParse(body);
+    if (csvParsed.success) {
+      fileName = csvParsed.data.fileName || fileName;
+      const parsedCsv = parseCsvRto(csvParsed.data.csv);
+
+      if (parsedCsv.totalRows === 0) {
+        return NextResponse.json(
+          { error: "CSV contains no data rows" },
+          { status: 400 },
+        );
+      }
+
+      totalRows = parsedCsv.totalRows;
+      observedRtoRate = parsedCsv.observedRtoRate;
+    } else {
+      const precomputedParsed = precomputedCalibrationSchema.safeParse(body);
+      if (!precomputedParsed.success) {
+        return NextResponse.json(
+          {
+            error: "Invalid calibration payload",
+            details: precomputedParsed.error.flatten(),
+          },
+          { status: 400 },
+        );
+      }
+
+      fileName = precomputedParsed.data.fileName || fileName;
+      totalRows = precomputedParsed.data.totalRows;
+      observedRtoRate = precomputedParsed.data.observedRtoRate;
     }
-    fileName = parsed.data.fileName;
-    totalRows = parsed.data.totalRows;
-    observedRtoRate = parsed.data.observedRtoRate;
   }
 
   const id = `cal_${crypto.randomUUID()}`;
