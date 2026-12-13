@@ -1,4 +1,4 @@
-# ⛨ DispatchGate
+# ⛨ Ship safe
 
 ### Know which COD orders will bounce, _before_ they ship.
 
@@ -11,11 +11,11 @@ Advisory RTO risk scoring for Indian D2C brands. One API call, one verdict, zero
 
 ---
 
-## Why DispatchGate?
+## Why Ship Safe?
 
-Return-to-Origin (RTO) orders quietly drain margins: you pay shipping twice and get the parcel back. DispatchGate scores every order at checkout so your team can **approve with confidence or send risky ones to manual review**.
+Return-to-Origin (RTO) orders quietly drain margins: you pay shipping twice and get the parcel back. Ship Safe scores every order at checkout so your team can **approve with confidence or send risky ones to manual review**.
 
-> It's a signal, not a gatekeeper. DispatchGate never blocks shipments. You stay in control.
+> It's a signal, not a gatekeeper. Ship Safe never blocks shipments. You stay in control.
 
 ## Highlights
 
