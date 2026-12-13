@@ -1,8 +1,8 @@
-# DispatchGate
+# Ship Safe
 
 **Advisory COD Return-to-Origin (RTO) risk scoring platform for Indian D2C brands.**
 
-DispatchGate is a full-stack B2B risk advisory API and merchant dashboard built with **Next.js (App Router)**, **Better Auth**, **Drizzle ORM** and **PostgreSQL (NeonDB)**, paired with an external **Flask ML service** (`https://dispatchgateml.memorymap.space`). It evaluates Cash-on-Delivery (COD) and prepaid order payloads and returns risk scores, risk levels and actionable reason codes. It is strictly an advisory signal: it never blocks shipments or handles physical fulfillment.
+Ship Safe is a full-stack B2B risk advisory API and merchant dashboard built with **Next.js (App Router)**, **Better Auth**, **Drizzle ORM** and **PostgreSQL (NeonDB)**, paired with an external **Flask ML service** (`https://dispatchgateml.memorymap.space`). It evaluates Cash-on-Delivery (COD) and prepaid order payloads and returns risk scores, risk levels and actionable reason codes. It is strictly an advisory signal: it never blocks shipments or handles physical fulfillment.
 
 ---
 
