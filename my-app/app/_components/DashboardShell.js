@@ -71,7 +71,7 @@ export default function DashboardShell({ children, initialUser }) {
             </div>
             <div>
               <div className="text-sm font-bold tracking-tight text-text">
-                DispatchGate
+                Ship Safe
               </div>
               <div className="font-mono text-[10.5px] text-text-muted">
                 COD RTO Advisory
@@ -144,7 +144,7 @@ export default function DashboardShell({ children, initialUser }) {
           <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary text-white">
             <ShieldCheck className="h-4 w-4" />
           </div>
-          <span className="text-sm font-bold tracking-tight">DispatchGate</span>
+          <span className="text-sm font-bold tracking-tight">Ship Safe</span>
         </Link>
 
         <button

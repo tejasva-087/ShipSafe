@@ -285,7 +285,7 @@ export default function LandingPage() {
               <ShieldCheck className="h-4 w-4" />
             </div>
             <span className="text-sm font-bold tracking-tight text-text">
-              DispatchGate
+              Shif Safe
             </span>
           </a>
 

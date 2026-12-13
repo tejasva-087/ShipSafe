@@ -174,7 +174,7 @@ export default function SignUpPage() {
               <ShieldCheck className="h-4 w-4" />
             </div>
             <span className="text-sm font-bold tracking-tight text-text">
-              DispatchGate
+              Ship Safe
             </span>
           </Link>
 

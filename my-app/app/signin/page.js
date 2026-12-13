@@ -160,7 +160,7 @@ export default function SignInPage() {
               <ShieldCheck className="h-4 w-4" />
             </div>
             <span className="text-sm font-bold tracking-tight text-text">
-              DispatchGate
+              Ship Safe
             </span>
           </Link>
 
@@ -378,7 +378,7 @@ export default function SignInPage() {
           </form>
 
           <p className="mt-6 text-center text-xs text-text-muted">
-            New to DispatchGate?{" "}
+            New to Ship Safe?{" "}
             <Link
               href="/signup"
               className="font-semibold text-primary hover:text-primary-hover"
